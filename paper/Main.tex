@@ -1,0 +1,937 @@
+\documentclass[11pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[protrusion=true,expansion=false]{microtype}
+\emergencystretch=2.2em
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  citecolor=blue,
+  urlcolor=blue,
+  pdftitle={Audited Multitask Contracts under Verification Bottlenecks: Phase Transitions, Adaptivity Separations, and Complexity Dichotomies},
+  pdfauthor={Yoon-Jong Lee}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prb}{\Pr}
+\newcommand{\Fcal}{\mathcal{F}}
+\newcommand{\Tcal}{\mathcal{T}}
+\newcommand{\PoSep}{\mathrm{PoSep}}
+\newcommand{\OPT}{\mathrm{OPT}}
+\newcommand{\TV}{\mathrm{TV}}
+\newcommand{\Bin}{\mathrm{Bin}}
+\newcommand{\CapCut}{\mathrm{Cap}}
+\newcommand{\MinPay}{\mathrm{MinPay}}
+\newcommand{\MinBudget}{\mathrm{MinBudget}}
+\newcommand{\AoN}{\mathrm{AoN}}
+\newcommand{\id}[1]{\textup{\texttt{#1}}}
+\newcommand{\ind}{\mathbf{1}}
+
+\title{Audited Multitask Contracts under Verification Bottlenecks:\\
+Phase Transitions, Adaptivity Separations,\\
+and Complexity Dichotomies}
+
+\author{
+  Yoon-Jong Lee\thanks{Email: \texttt{kpclee22@gmail.com}; ORCID: \url{https://orcid.org/0009-0003-8085-8815}. Archival Zenodo deposit: Concept DOI \url{https://doi.org/10.5281/zenodo.25028336} (v1.0.0: \url{https://doi.org/10.5281/zenodo.25028337}). Standalone Lean~4.36.0 + Mathlib4 formalization, proof-free specification \texttt{AuditedMultitask/Statement.lean} (789 lines), line-by-line review guide \texttt{REVIEW\_GUIDE.md}, structured metadata \texttt{formalization.yaml}, and pure-stdlib exact Python verification suite at \url{https://github.com/kpcpark/audited-multitask-contracts}.} \\
+  \small Independent Researcher
+}
+
+\date{December 10, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We introduce and analyze Audited Multitask Contracts under Verification Bottlenecks (AMC-VB), a minimal three-parameter model unifying combinatorial contracts (arXiv:2109.14260v2), costly adaptive AI delegation (arXiv:2603.17212v2), and multitask contract bundling (arXiv:2612.06008v1). A principal delegates $m$ independent binary-effort, binary-outcome tasks under limited liability $0 \le t \le B$, downward-closed feasible audit families $\mathcal{F} \subseteq 2^K$, and additive per-task verification costs $v_i \ge 0$, recovering free full-observation multitask contracts verbatim at $k = m, v = 0$. We establish four main theorems. First, under unbounded transfers ($B = \infty$), every randomized adaptive audit tree collapses without loss to a non-adaptive all-or-nothing contract and linear program, and the audit-constrained price of separation equals $\mathrm{PoSep}_{\mathrm{MinPay}}(m, k) = \mathrm{PoSep}_{\mathrm{MinBudget}}(m, k) = k$; under finite $B$, adaptivity strictly separates already at $m = 3, k = 2$ (ratio approaching $3/2$, universal bound at most $k$), while fail-fast sequential auditing cuts expected audit cost from $kv$ to $v \sum_{r<k} p^r$. Second, every adaptive tree obeys the Budget--Verification Uncertainty Principle $B \cdot D_K \ge \sum_i v_i c_i / (p_i - q_i)$ with exact 1-task spot-audit tightness and finite-$B$ Stackelberg equilibrium attainment, a Stirling-free Russo--Abel/TV budget barrier, and an exact three-regime anti-bundling phase transition for $p + q \ge 1$ in $\lambda = v / B$ featuring an adaptivity-induced bundling window and low-reliability ($p + q < 1$) reversals. Third, the $k$-audited success-count kernel is totally positive of order 2 for all $1 \le k \le m$, yielding randomized threshold optimality and exact 2-constraint IC reduction. Fourth, heterogeneous Min-Pay exhibits a complexity dichotomy between submodular separation (exact $k = 2$ $s$--$t$ Min-Cut despite prefix failure at $m = 5$) and Partition NP-hardness under heterogeneous audit costs. All theorems are formally verified in Lean~4.36.0 + Mathlib4 (12 acyclic modules, 12,017 lines, 267 kernel theorems, zero \texttt{sorry}, standard axioms only).
+\end{abstract}
+
+\section{Introduction}\label{sec:intro}
+
+Delegating multiple tasks to an autonomous AI system or strategic contractor creates a fundamental tension between \emph{bundling} and \emph{verification}. In classical multitask moral hazard~\cite{laux2001,bg2009} and its recent algorithmic formalization by Saig, Talgam-Cohen, and Tolkowsky~\cite{stt2026}, all $m$ binary task outcomes are observed at zero cost. Under free full observation, linking payments across all $m$ tasks via an All-or-Nothing (AoN) or threshold bundle magnifies the statistical signature of shirking, driving expected transfers toward the first-best effort cost $mc$ and achieving a price of separation $\PoSep(m) = m$~\cite[Theorems~2 and~7]{stt2026}. In realistic AI delegation pipelines, however, outcome verification itself is the scarce bottleneck: human evaluators, unit-test harnesses, or high-cost verifier models can inspect at most $k \ll m$ tasks per batch (or pay a verification cost $v_i > 0$ per inspected task), while contractual transfers or slashing penalties face a finite per-outcome cap $B < \infty$.
+
+Separately, D\"utting, Ezra, Feldman, and Kesselheim~\cite{defk2021} (building on D\"utting, Roughgarden, and Talgam-Cohen~\cite{drt2019}) established the algorithmic theory of combinatorial contracts with binary-effort action subsets $S \subseteq K$, additive effort costs, and limited liability, while Saig, Garbuz, Procaccia, Talgam-Cohen, and Tucker-Foltz~\cite{sgptt2026} initiated costly adaptive inspection for single-task AI delegation, showing that unbounded transfers under Cost-of-Monitoring-Inclusive (CoMI) objectives destroy Stackelberg equilibrium existence~\cite[Theorem~5.1]{sgptt2026} and posing multi-round, budget-constrained inspection as open directions~\cite[\S7]{sgptt2026} (see also Fallah and Jordan~\cite{fj2024}). Likewise,~\cite[\S1.1]{stt2026} highlighted sequential delegation of multiple tasks with principal-side adaptivity as an open frontier. Classical costly-state-verification (CSV) models~\cite{townsend1979,bs1987,mp1989} and single-task risk-averse monitoring~\cite{dye1986} address adverse selection or one-dimensional agency rather than combinatorial binary-effort multitask moral hazard under partial observation.
+
+To analyze the interaction of multitask bundling, verification bottlenecks, and finite transfer caps cleanly, we introduce \emph{Audited Multitask Contracts under Verification Bottlenecks} (AMC-VB). Keeping model complexity minimal, AMC-VB adds exactly three structural parameters to the standard independent binary-effort multitask instance $(c_i, p_i, q_i)_{i=1}^m$ of~\cite{defk2021,stt2026}: (i) a downward-closed feasible audit family $\Fcal \subseteq 2^K$ (canonically uniform capacity $\Fcal_k = \{A : |A| \le k\}$ or heterogeneous budget $\Fcal_V = \{A : \sum_{i \in A} v_i \le V\}$) and/or additive per-task audit costs $v_i \ge 0$; (ii) a per-outcome transfer cap $B \in \R_{>0} \cup \{\infty\}$ ($0 \le t \le B$); and (iii) the contract-and-audit regime (separable vs.\ bundled $\times$ non-adaptive vs.\ randomized adaptive decision trees). Setting $\Fcal = 2^K$ ($k = m$) and $v_i = 0$ recovers~\cite{stt2026} verbatim.
+
+\subsection{Summary of main results}\label{subsec:summary}
+
+We isolate classical baselines (observation normalization, non-adaptive tree embedding, $k = m$ recovery of~\cite{stt2026} and Laux~\cite{laux2001}, general separable audit optima, and the Mitten~\cite{mitten1960} / Simon--Kadane~\cite{sk1975} adjacent-swap rule) in Proposition~\ref{prop:foundation} (\id{FoundationSpec}), and prove four standalone main theorems:
+
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+  \item \textbf{Adaptive collapse vs.\ finite-budget separation and exact price of separation (Theorem~\ref{thm:main1}, Section~\ref{sec:main1}).}
+  \emph{(1a)} Under unbounded transfers ($B = \infty$), for every heterogeneous instance $I$ and every downward-closed family $\Fcal$, every valid randomized adaptive audit tree $(\Tcal, t)$ implementing full effort collapses with identical expected payment to a feasible point of the linear program $\mathrm{LP}_{\MinPay}(\Fcal)$ and a non-adaptive AoN contract.
+  \emph{(1b)} Across arbitrary general separable audited contracts ($\mu \in \Delta(\Fcal_k)$, per-task limited liability $t_i(A, Y_i) \ge 0$), for all $1 \le k \le m$,
+  \[
+    \PoSep_{\MinPay}(m, k) = \PoSep_{\MinBudget}(m, k) = k,
+  \]
+  generalizing~\cite[Theorems~2 and~7]{stt2026} from $m$ to $k$, with identical-task optimum $\frac{mc}{1 - \rho^k}$.
+  \emph{(1c)} Under finite transfer cap $B < \infty$, adaptivity strictly beats non-adaptivity already at $m = 3, k = 2$: an explicit rational family $I(\delta)$ ($\delta \in (0, 1/8)$) achieves $B_{\mathrm{ad}}(\delta) \le \frac{3}{3 - 4\delta}$ via a deterministic depth-$2$ tree, whereas a $3$-line Farkas dual over all $|A| \le 2$ certifies $B_{\mathrm{na}}(\delta) \ge \frac{3}{2(1 + \delta)}$ (ratio approaching $3/2$, universally at most $k$). Under additive costs $v \ge 0$, fail-fast sequential AoN preserves expected transfer identically while cutting expected verification cost from $kv$ to $v \sum_{r=0}^{k-1} p^r$ (division-free, valid at $p = 1$).
+
+  \item \textbf{Budget--Verification Uncertainty Principle, Russo--Abel barrier, and exact 3-regime phase transition (Theorem~\ref{thm:main2}, Section~\ref{sec:main2}).}
+  \emph{(2a)} For every heterogeneous instance, every $B \ge 0$, and every valid $B$-bounded adaptive tree $(\Tcal, t)$ implementing full effort,
+  \[
+    B \cdot D_K(\Tcal) \ge \sum_{i=1}^m \frac{v_i c_i}{p_i - q_i},
+  \]
+  attained with exact equality by $1$-task spot-auditing whenever $B \ge \sum_i \frac{c_i}{p_i - q_i}$; moreover, for any finite $B > 0$ with nonempty feasible set, Stackelberg optimality is attained over the compact finite-topology tree polytope (restoring equilibrium existence without the monotonicity restriction of~\cite{sgptt2026}).
+  \emph{(2b)} We prove the Stirling-free algebraic peak bound $b^*(n, p) \le \frac{2}{\sqrt{n p(1 - p) + 1}}$ and a discrete Russo--Abel / total-variation barrier for arbitrary (possibly non-monotone) non-adaptive $k$-audit contracts: $B \ge \max\!\bigl(\frac{mc}{k(p - q)\, b^*(k - 1, p)},\, \frac{mc}{\TV(\Bin(k, p), \Bin(k, q))}\bigr)$, alongside the exponential exact-$k$ AoN barrier $B \ge \frac{mc}{p^k - q^k}$.
+  \emph{(2c)} For identical tasks with $m \ge 2$, $0 < q < p < 1$, $v > 0$, $B \ge \frac{mc}{p - q}$, and normalized audit cost $\lambda \coloneqq v / B$, high-reliability instances ($p + q \ge 1$) exhibit an exact three-regime anti-bundling phase transition: in \emph{Regime~I} ($\lambda \ge \frac{pq}{1 - q}$), $1$-task spot-auditing is globally optimal over all adaptive trees; in \emph{Regime~II} ($\frac{pq}{2 - p - q} \le \lambda < \frac{pq}{1 - q}$), every non-adaptive bundle of any size is weakly dominated by $k = 1$ while adaptive fail-fast $k = 2$ bundling strictly beats $k = 1$; in \emph{Regime~III} ($\lambda < \frac{pq}{2 - p - q}$), non-adaptive $k = 2$ AoN strictly beats $k = 1$. Unconditionally ($\forall 0 < q < p < 1$), $\lambda \ge \frac{pq}{p - q}$ forces $k = 1$ global optimality over all adaptive trees, AoN batch size is bounded by an $m$-independent $K_0(P, \lambda)$, and low-reliability instances ($p + q < 1$) reverse both high-reliability thresholds at $(p, q) = (1/2, 1/4), m = 3, B = 12$.
+
+  \item \textbf{Hypergeometric--Binomial $\mathrm{TP}_2$, threshold optimality, and 2-constraint IC reduction (Theorem~\ref{thm:main3}, Section~\ref{sec:main3}).}
+  For all $m \ge 1$, $1 \le k \le m$, and identical tasks ($0 \le q < p \le 1$, including $q = 0, p = 1$), the $k$-audited success-count kernel $P^{(m, k)}_\ell(s)$ satisfies division-free $\mathrm{TP}_2$ (MLRP), randomized $k$-audit threshold contracts $(s, \alpha)$ are optimal for both $\MinBudget$ and Budgeted $\MinPay$, the upper tail $F^{(m,k)}_s(\ell)$ satisfies the guarded exact second-difference identity ($\Delta^2_\ell F_1 \equiv 0$ at $k = 1$; exact $(m - 2, k - 2)$ formula for $k \ge 2$), and every randomized threshold contract implements full effort if and only if it satisfies the two extreme IC constraints ($\ell = 0$ and $\ell = m - 1$), generalizing~\cite[Proposition~3]{bg2009} and~\cite[Lemma~6, Propositions~12--13]{stt2026} to arbitrary $k \le m$.
+
+  \item \textbf{Complexity dichotomy for heterogeneous audited $\MinPay$ (Theorem~\ref{thm:main4}, Section~\ref{sec:main4}).}
+  Whereas full-observation $\MinPay$ ($k = m$) reduces to $m$ stand-alone-sorted prefix constraints in $O(m \log m)$ time~\cite[Theorem~1]{stt2026}, prefix (and even prefix-plus-suffix) constraints strictly fail already at $m = 5, k = 2$ ($\frac{154}{15} < \frac{34}{3}$ with strictly increasing stand-alone payments). Nevertheless, the IC slack $g_w(T)$ is submodular on $2^K$ for every downward-closed $\Fcal$, and at $k = 2$ satisfies an exact $s$--$t$ Min-Cut identity with nonnegative edge capacities $e_{ij} = \frac{1}{2} w_{\{i,j\}}(1 - \rho_i)(1 - \rho_j) \ge 0$ (yielding polynomial-time separation for fixed $k$ via submodular function minimization, and a closed form at $k = 1$). By contrast, under heterogeneous integer verification costs $\sum_{i \in A} v_i \le V$, deciding $\OPT_{\MinPay}(\Fcal_V) \le \tau$ is exact-equivalent to \textsc{Partition} via $\tau = \frac{16 H^2}{8 H^2 - 1}$ for all $H \ge 2$, hence weakly NP-hard.
+\end{enumerate}
+
+Every theorem is formally verified in Lean~4.36.0 + Mathlib4 against a single proof-free specification file \id{AuditedMultitask/\allowbreak Statement.lean} (789 lines, 9 explicit Mathlib-only imports, zero user theorems), mapped line-by-line in \id{REVIEW\_\allowbreak GUIDE.md} and independently audited by \id{scripts/\allowbreak check\_\allowbreak axioms.lean}, \id{scripts/\allowbreak specification\_\allowbreak checks.lean}, sequential \id{lake env leanchecker -v}, and a pure-stdlib exact Python verifier (\id{verify/\allowbreak verify\_\allowbreak audited\_\allowbreak multitask.py}, $\text{max\_abs\_error} = 0$). Section~\ref{sec:verification} records strict Lean-vs-prose boundaries and four open problems preserved.
+
+\subsection{Proof overview, notation, and worked example}\label{subsec:overview}
+
+Four structural tools unify the results, mirrored in the 12-module acyclic proof architecture (Figure~\ref{fig:dag}) and compact notation table (Table~\ref{tab:notation}).
+
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+  \item \textbf{Division-free tree calculus and single-shirk telescoping (Main Theorems~1 and~2a).} Static path distinctness ($i \notin \mathrm{visited}$) in the \id{WType} tree representation guarantees both bounded depth $\le m$ and exact factorized probabilities along every root-to-leaf path. Using $q_i = p_i \rho_i$ and $(1 - p_i)\rho_i \le 1 - q_i$ without dividing by $1 - p_i$ gives a division-free leaf likelihood-ratio inequality yielding $\MinPay$ collapse at $B = \infty$, while telescoping single-task deviations along query nodes gives $B \cdot D_K(\Tcal) \ge \sum_i \frac{v_i c_i}{p_i - q_i}$ and $\PoSep_{\MinBudget}(m, k) \le k$ directly.
+  \item \textbf{Normalized Bellman tree induction and separated potential $\Psi_{k, s}$ (Main Theorem~2c).} In Regime~I ($\lambda \ge \frac{pq}{1 - q}$ for $p + q \ge 1$) and above the unconditional bound $\lambda \ge \frac{pq}{p - q}$, a two-potential Bellman induction $(J(\Tcal), I(\Tcal) \ge 0)$ on normalized transfers $\tilde{t} = t / B \in [0, 1]$ proves global optimality of $k = 1$ over all adaptive trees simultaneously. In Regime~II, Binomial MLRP reduces the full-shirk dual for every non-adaptive $k$-audit contract to monotonicity $\Psi_{k, s}(p) \ge \Psi_{k, s}(q)$ of the separated potential $\Psi_{k, s}(x) = \frac{k x - F_k(x, s)}{x(2 - x)}$, discharged via 10 barycentric nonnegative-integer base cases ($k \in \{2, 3, 4, 5\}$) and Pascal induction backed by an analytic SOS proof of $(1 + p) b_{m, p}(j) \le p$ for all $m \ge 5, j < m, p \in [1/2, 1]$ (Figure~\ref{fig:phase}).
+  \item \textbf{Division-free $\mathrm{PF}_2$/$\mathrm{TP}_2$ composition and 3-term sign crossing (Main Theorem~3).} Composing Hypergeometric $\mathrm{TP}_2$ with Binomial-convolution $\mathrm{TP}_2$ (built inductively from single-Bernoulli $\mathrm{PF}_2$) via Cauchy--Binet yields Hypergeometric--Binomial $\mathrm{TP}_2$ without dividing by zero at $q = 0$ or $p = 1$. Combining padding-and-symmetrization with division-free Neyman--Pearson dominance yields randomized threshold optimality, while a guarded second-difference formula and a 3-term $\mathrm{TP}_2$ sign-crossing lemma prove convex-then-concave expected payments and 2-constraint IC reduction.
+  \item \textbf{Submodular $s$--$t$ cuts vs.\ Bonferroni/Weierstrass Partition bounds (Main Theorem~4).} Supermodularity of $T \mapsto \prod_{i \in A \cap T} \rho_i$ makes IC slack $g_w(T)$ submodular for every downward-closed $\Fcal$ and reduces $k = 2$ separation to a nonnegative $s$--$t$ Min-Cut. Under heterogeneous integer audit costs $v_i = a_i, V = H$, setting $\epsilon = \frac{1}{4 H^3}$ pairs the quadratic Bonferroni upper bound (YES) with the linear Weierstrass lower bound (NO) across a strict rational gap $\frac{16 H^2}{8 H^2 - 1} < \frac{2H}{H - 1}$.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Compact notation table aligned with \texttt{AuditedMultitask/Statement.lean} and \texttt{REVIEW\_GUIDE.md}.}
+\label{tab:notation}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.32\textwidth}>{\raggedright\arraybackslash}p{0.42\textwidth}@{}}
+\toprule
+Symbol & Lean Identifier (\id{Statement.lean}) & Meaning and Domain \\
+\midrule
+$I = (c_i, p_i, q_i)_{i=1}^m$ & \id{MultitaskInstance m}, \id{.Valid} & Independent tasks: $c_i > 0$, $0 \le q_i < p_i \le 1$, $\rho_i = q_i / p_i \in [0, 1)$ \\
+$\Fcal, \Fcal_k, \Fcal_V$ & \id{IsDownwardClosed}, \id{uniformAuditFamily}, \id{budgetAuditFamily} & Nonempty downward-closed audit family; $|A| \le k$; $\sum_{i \in A} v_i \le V$ \\
+$(\Tcal, t), D_K(\Tcal)$ & \id{AuditTree m}, \id{.Valid}, \id{.expectedPay}, \id{.expectedAuditCost} & Finite-branching randomized adaptive tree (\id{WType}) with $i \notin \mathrm{visited}$ \\
+$(\mu, t), B$ & \id{NonAdaptiveContract m}, \id{.BoundedBy}, \id{.IsAoN} & Non-adaptive mixture $\mu \in \Delta(\Fcal)$ with limited liability $0 \le t(A, Y) \le B$ \\
+$(\mu, t_i), \mathrm{SepOpt}$ & \id{SeparableAuditContract m}, \id{sepMinPayOpt}, \id{sepMinBudgetOpt} & General separable $\sum_{i \in A} t_i(A, Y_i)$; optima $\sum \frac{c_i}{1-\rho_i}$, $\sum \frac{c_i}{p_i-q_i}$ \\
+$\mathrm{LP}_{\MinPay}(\Fcal)$ & \id{MinPayLPFeasible} & Weights $w_A \ge 0$ on $\Fcal$: $\sum_A w_A (1 - \prod_{i \in A \setminus S} \rho_i) \ge c(K) - c(S)$ \\
+$b_{n, p}(j), b^*(n, p), \TV_k$ & \id{binomPMF}, \id{binomPeak}, \id{binomTV} & Binomial PMF, mode peak $\max_{j \le n} b_{n, p}(j)$, total variation $\TV(\Bin(k,p), \Bin(k,q))$ \\
+$P^{(m, k)}_\ell(s), F^{(m, k)}_s(\ell)$ & \id{hyperBinomPMF}, \id{hyperBinomTail}, \id{IsThresholdContract} & Hypergeometric--Binomial PMF/tail and randomized $k$-audit threshold $(s, \alpha)$ \\
+$g_w(T), \CapCut, \mathrm{Part}$ & \id{icSlack}, \id{stCutCap}, \id{HasPartition} & IC slack $g_w(T)$, exact $k = 2$ $s$--$t$ cut capacity, \textsc{Partition} predicate \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  x=0.98cm, y=0.98cm,
+  mod/.style={draw=black, fill=white, rectangle, rounded corners=1.5pt,
+              align=center, font=\scriptsize, inner xsep=2pt, inner ysep=2.5pt, line width=0.55pt},
+  spec/.style={mod, line width=1.05pt},
+  dep/.style={-{Stealth[length=4pt,width=3pt]}, black, line width=0.55pt},
+  lane/.style={font=\scriptsize\itshape, black!75, anchor=west}
+]
+  \node[lane] at (5.48, 6.08) {Theorem branches (Main Thms.\ 1--4)};
+  \node[lane] at (0.12, -1.78) {Decoupled potential base};
+
+  \node[spec, text width=1.81cm, minimum height=0.94cm] (Statement) at (1.10, 2.80) {\texttt{Statement}\\{\tiny 789L, 0 thms}};
+  \node[mod,  text width=1.71cm, minimum height=0.94cm] (Core) at (3.65, 2.80) {\texttt{Core}\\{\tiny 1588L, Thm.\,1a/2a}};
+  \node[mod,  text width=1.81cm, minimum height=0.94cm] (PhaseBase) at (3.65, -1.00) {\texttt{PhaseBase}\\{\tiny 835L, $\Psi_{k,s}$ certs}};
+
+  \node[mod,  text width=1.81cm, minimum height=0.94cm] (AdaptGap) at (6.45, 5.30) {\texttt{AdaptGap}\\{\tiny 445L, Thm.\,1c gap}};
+  \node[mod,  text width=1.81cm, minimum height=0.94cm] (Russo) at (6.45, 4.05) {\texttt{Russo}\\{\tiny 1316L, Thm.\,2b}};
+  \node[mod,  text width=1.81cm, minimum height=0.94cm] (Complexity) at (6.45, 2.80) {\texttt{Complexity}\\{\tiny 1170L, Thm.\,4}};
+  \node[mod,  text width=1.81cm, minimum height=0.94cm] (TP2) at (6.45, 1.55) {\texttt{TP2}\\{\tiny 1886L, Thm.\,3a}};
+  \node[mod,  text width=1.81cm, minimum height=0.94cm] (PoSep) at (6.45, 0.30) {\texttt{PoSep}\\{\tiny 1351L, Thm.\,1b/F3--5}};
+
+  \node[mod,  text width=2.11cm, minimum height=0.94cm] (TwoConstraint) at (9.45, 1.55) {\texttt{TwoConstraint}\\{\tiny 700L, Thm.\,3b}};
+  \node[mod,  text width=2.01cm, minimum height=0.94cm] (PhaseMain) at (9.45, -0.35) {\texttt{PhaseMain}\\{\tiny 1521L, Thm.\,2c}};
+
+  \node[mod,  text width=1.91cm, minimum height=0.94cm] (NonVacuity) at (12.35, 2.80) {\texttt{NonVacuity}\\{\tiny 281L, NV1--NV5}};
+  \node[spec, text width=1.71cm, minimum height=0.94cm] (Master) at (14.85, 2.80) {\texttt{Master}\\{\tiny 135L, 6 specs}};
+
+  \draw[dep] (Statement.east) -- (Core.west);
+  \draw[dep] (Statement.south) |- (PhaseBase.west);
+
+  \draw[dep] ([yshift=0.24cm]Core.east) -- (4.95, 3.04) |- (AdaptGap.west);
+  \draw[dep] ([yshift=0.12cm]Core.east) -- (5.05, 2.92) |- (Russo.west);
+  \draw[dep] (Core.east) -- (Complexity.west);
+  \draw[dep] ([yshift=-0.12cm]Core.east) -- (5.05, 2.68) |- (TP2.west);
+  \draw[dep] ([yshift=-0.24cm]Core.east) -- (4.95, 2.56) |- (PoSep.west);
+
+  \draw[dep] (TP2.east) -- (TwoConstraint.west);
+  \draw[dep] (PoSep.east) -- (7.90, 0.30) |- ([yshift=0.20cm]PhaseMain.west);
+  \draw[dep] (PhaseBase.east) -- (7.90, -1.00) |- ([yshift=-0.20cm]PhaseMain.west);
+
+  \draw[dep] (AdaptGap.east) -- (10.95, 5.30) |- ([yshift=0.32cm]NonVacuity.west);
+  \draw[dep] (Russo.east) -- (10.85, 4.05) |- ([yshift=0.16cm]NonVacuity.west);
+  \draw[dep] (Complexity.east) -- (NonVacuity.west);
+  \draw[dep] (TwoConstraint.east) -- (10.85, 1.55) |- ([yshift=-0.16cm]NonVacuity.west);
+  \draw[dep] (PhaseMain.east) -- (10.95, -0.35) |- ([yshift=-0.32cm]NonVacuity.west);
+
+  \draw[dep] (NonVacuity.east) -- (Master.west);
+\end{tikzpicture}
+\caption{Transitive reduction (Hasse diagram, 16 covering edges) of the 12-module acyclic Lean~4.36.0 proof architecture (12,017 lines; bold borders denote the proof-free Mathlib-only specification \texttt{Statement.lean} and top-level master assembly \texttt{Master.lean}, which imports all 11 upstream modules).}
+\label{fig:dag}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  x=18cm, y=4.0cm,
+  axis/.style={-{Stealth[length=4.5pt,width=3pt]}, black, line width=0.65pt},
+  lbl/.style={font=\scriptsize, fill=white, inner sep=1.4pt}
+]
+  \fill[black!14]
+    (0.00, 0.00) --
+    plot[domain=0.00:0.40, samples=80] (\x, {3*(\x+0.25)/(5 - 4*(\x+0.25))}) --
+    (0.40, 0.00) -- cycle;
+
+  \fill[black!5]
+    plot[domain=0.00:0.40, samples=80] (\x, {3*(\x+0.25)/(5 - 4*(\x+0.25))}) --
+    plot[domain=0.40:0.00, samples=80] (\x, {3*(\x+0.25)/(4*(1 - (\x+0.25)))}) -- cycle;
+
+  \draw[axis] (-0.01, 0) -- (0.435, 0) node[right, font=\footnotesize] {$q$};
+  \draw[axis] (0, -0.02) -- (0, 1.48) node[above, font=\footnotesize] {$\lambda = v/B$};
+
+  \foreach \q/\qlbl in {0.00/{$\tfrac{1}{4}$}, 0.125/{$\tfrac{3}{8}$}, 0.25/{$\tfrac{1}{2}$}, 0.375/{$\tfrac{5}{8}$}}{
+    \draw[black, line width=0.5pt] (\q, 0) -- (\q, -0.025) node[below, font=\scriptsize] {\qlbl};
+  }
+  \foreach \y/\ylbl in {0.25/{$\tfrac{1}{4}$}, 0.50/{$\tfrac{1}{2}$}, 0.75/{$\tfrac{3}{4}$}, 1.00/{$1$}, 1.25/{$\tfrac{5}{4}$}}{
+    \draw[black, line width=0.5pt] (0, \y) -- (-0.008, \y) node[left, font=\scriptsize] {\ylbl};
+  }
+
+  \draw[black, line width=1.0pt, domain=0.00:0.40, samples=100]
+    plot (\x, {3*(\x+0.25)/(4*(1 - (\x+0.25)))});
+  \draw[black, dashed, line width=0.95pt, domain=0.00:0.40, samples=100]
+    plot (\x, {3*(\x+0.25)/(5 - 4*(\x+0.25))});
+
+  \draw[black!65, dotted, line width=0.65pt] (0.25, 0) -- (0.25, 1.08);
+  \fill[black] (0.25, 1.00) circle (1.7pt);
+  \fill[black] (0.25, 0.625) circle (1.7pt);
+  \fill[black] (0.25, 0.25) circle (1.7pt);
+  \draw[black, fill=white, line width=0.7pt] (0.25, 0.75) circle (1.8pt);
+  \draw[black, fill=white, line width=0.7pt] (0.25, 0.50) circle (1.8pt);
+
+  \node[lbl, anchor=east] at (0.236, 1.00) {$\lambda = 1$ ($k{=}1$ opt.)};
+  \node[lbl, anchor=west] at (0.262, 0.645) {$\lambda = \tfrac{5}{8}$ (FF$_2$)};
+  \node[lbl, anchor=west] at (0.262, 0.25) {$\lambda = \tfrac{1}{4}$ (AoN$_2$)};
+
+  \node[lbl, align=left, anchor=west] at (0.015, 1.22) {\textbf{Regime I} ($\lambda \ge \tfrac{pq}{1-q}$)\\$k{=}1$ beats all adaptive trees};
+  \node[lbl, align=center, fill=black!5, inner sep=0.8pt] at (0.365, 0.84) {\textbf{Regime II}\\Adaptivity\\window};
+  \node[lbl, align=center] at (0.125, 0.165) {\textbf{Regime III}\\Non-adapt.\ AoN$_2$ wins};
+
+  \node[lbl, anchor=west] at (0.406, 1.39) {$\lambda_{\mathrm{ad}} = \tfrac{pq}{1-q}$};
+  \node[lbl, anchor=west] at (0.406, 0.81) {$\lambda_{\mathrm{na}} = \tfrac{pq}{2-p-q}$};
+
+  \node[font=\scriptsize\itshape, anchor=west] at (0.015, 1.43) {High-reliability slice $p = \tfrac{3}{4}$ ($p + q \ge 1$)};
+\end{tikzpicture}
+\caption{Exact high-reliability ($p + q \ge 1$) anti-bundling phase diagram of Theorem~\ref{thm:main2}(c) along the slice $p = 3/4$ ($q \in [1/4, 13/20]$). Open circles mark the exact critical thresholds $\lambda_{\mathrm{na}} = 1/2$ and $\lambda_{\mathrm{ad}} = 3/4$ at $q = 1/2$; filled dots mark the three worked-example points of Example~\ref{ex:worked-phase}.}
+\label{fig:phase}
+\end{figure}
+
+\begin{example}[Worked phase-transition instance $m = 2$, $c = 1$, $p = 3/4$, $q = 1/2$, $B = 8$]\label{ex:worked-phase}
+Consider two identical tasks with $c = 1$, $p = 3/4$, $q = 1/2$ (high reliability: $p + q = 5/4 \ge 1$) and transfer cap $B = \frac{mc}{p - q} = 8$. The two critical ratios of Theorem~\ref{thm:main2}(c) are $\lambda_{\mathrm{na}} = \frac{pq}{2 - p - q} = \frac{1}{2}$ and $\lambda_{\mathrm{ad}} = \frac{pq}{1 - q} = \frac{3}{4}$. Setting $w_2 \coloneqq \frac{mc}{p^2 - q^2} = \frac{32}{5} \le B$, both the scaled adaptive fail-fast $k = 2$ AoN tree and the scaled non-adaptive $k = 2$ AoN contract inspect the pair with probability $\alpha \coloneqq w_2 / B = \frac{4}{5}$ (skipping inspection with probability $1 - \alpha = \frac{1}{5}$) and pay $B = 8$ iff both tasks succeed (passing single-shirk IC since $w_2(p^2 - pq) = \frac{6}{5} \ge 1$ and full-shirk IC with equality). Under normalized cost $\lambda = v / B$, the total principal costs of $1$-task spot auditing, adaptive fail-fast $k = 2$, and non-adaptive $k = 2$ AoN are
+\[
+  C_{k=1}(\lambda) = 8\Bigl(\frac{3}{4} + \lambda\Bigr),
+  \qquad
+  C_{\mathrm{FF}_2}(\lambda) = \frac{32}{5}\Bigl(\frac{9}{16} + \frac{7}{4}\lambda\Bigr),
+  \qquad
+  C_{\mathrm{AoN}_2}(\lambda) = \frac{32}{5}\Bigl(\frac{9}{16} + 2\lambda\Bigr).
+\]
+Evaluating at the three points plotted in Figure~\ref{fig:phase} illustrates all three regimes:
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+  \item \emph{Regime~I} ($\lambda = 1$, $v = 8$): $C_{k=1} = 14 \le C_{\mathrm{FF}_2} = \frac{74}{5} < C_{\mathrm{AoN}_2} = \frac{82}{5}$, and by Theorem~\ref{thm:main2}(c) no adaptive audit tree can beat $14$.
+  \item \emph{Regime~II} ($\lambda = 5/8$, $v = 5$): $C_{\mathrm{FF}_2} = \frac{53}{5} = 10.6 < C_{k=1} = 11 < C_{\mathrm{AoN}_2} = \frac{58}{5} = 11.6$; every non-adaptive contract has total cost at least $11$, yet adaptive fail-fast $k = 2$ strictly beats $k = 1$.
+  \item \emph{Regime~III} ($\lambda = 1/4$, $v = 2$): $C_{\mathrm{FF}_2} = \frac{32}{5} < C_{\mathrm{AoN}_2} = \frac{34}{5} = 6.8 < C_{k=1} = 8$; non-adaptive $k = 2$ bundling already strictly beats $k = 1$.
+\end{itemize}
+\end{example}
+
+\section{Model and Foundational Framework}\label{sec:prelim}
+
+An \emph{$m$-task independent instance} $I = (c_i, p_i, q_i)_{i \in K}$ on task set $K = \{0, \dots, m - 1\}$ ($m \ge 1$) is \emph{valid} if $c_i > 0$ and $0 \le q_i < p_i \le 1$ for all $i \in K$. Write $\rho_i \coloneqq q_i / p_i \in [0, 1)$, $c(S) \coloneqq \sum_{i \in S} c_i$, and $\mathrm{shirkCost}(S) \coloneqq c(K) - c(S) = \sum_{i \in K \setminus S} c_i$. When the agent exerts effort on $S \subseteq K$, task $i$ succeeds independently with probability $x_i(S) \coloneqq p_i$ if $i \in S$ and $q_i$ otherwise; for any audited subset $A \subseteq K$ and success subset $Y \subseteq A$,
+\[
+  \Prb_S(Y \mid A) \coloneqq \prod_{i \in A} \bigl(x_i(S)\ind_{\{i \in Y\}} + (1 - x_i(S))\ind_{\{i \notin Y\}}\bigr).
+\]
+An instance is \emph{identical} with parameters $P = (c, p, q)$ if $(c_i, p_i, q_i) \equiv (c, p, q)$ with $c > 0, 0 \le q < p \le 1$.
+
+A \emph{feasible audit family} $\Fcal \subseteq 2^K$ is nonempty and \emph{downward-closed} ($A \in \Fcal, B \subseteq A \implies B \in \Fcal$; hence $\emptyset \in \Fcal$). Two canonical cases are the \emph{uniform capacity family} $\Fcal_k \coloneqq \{A \subseteq K : |A| \le k\}$ ($1 \le k \le m$) and the \emph{heterogeneous verification budget family} $\Fcal_V \coloneqq \{A \subseteq K : \sum_{i \in A} v_i \le V\}$ ($v_i \in \N_{>0}, V \in \N$). Additive verification costs are specified by $v : K \to \R_{\ge 0}$.
+
+A \emph{randomized adaptive audit tree} $\Tcal$ is a finite-branching rooted decision tree built inductively from three node types: (i) a leaf paying $t(\ell) \in \R$; (ii) a query node inspecting task $i \in K$ and branching on its binary outcome $Y_i \in \{1, 0\}$; and (iii) a chance node taking a finite convex combination $\sum_{r=1}^n w_r \Tcal_r$ ($w_r \ge 0, \sum_r w_r = 1$). A tree $\Tcal$ is \emph{$\Fcal$-valid} (written $\mathrm{Valid}(\Fcal, \Tcal)$) if along every root-to-leaf path, every query node $i$ satisfies $i \notin \mathrm{visited}$ (no task is queried twice) and $\mathrm{visited} \cup \{i\} \in \Fcal$. Let $\E_S[t]$ denote expected transfer, $D_S(\Tcal) \coloneqq \E_S[\sum_{i \in A(\ell)} v_i]$ expected verification cost, $\Prb_S(i \text{ audited})$ the probability task $i$ is queried, and $C_{\mathrm{tot}}(\Tcal) \coloneqq \E_K[t] + D_K(\Tcal)$ total principal cost under full effort. Limited liability requires $t(\ell) \ge 0$ at every leaf ($\mathrm{NonnegPay}$); a transfer cap $B \in \R$ requires $0 \le t(\ell) \le B$ ($\mathrm{BoundedPay}(B)$). Full-effort incentive compatibility (IC) requires
+\[
+  \forall S \subseteq K,\qquad \E_K[t] - \E_S[t] \ge c(K) - c(S).
+\]
+A \emph{non-adaptive contract} $(\mu, t)$ chooses $\mu \in \Delta(\Fcal)$ and $t(A, Y) \ge 0$ ($Y \subseteq A$); it is \emph{All-or-Nothing} (AoN) if $t(A, Y) = 0$ whenever $Y \ne A$, and $B$-bounded if $t(A, Y) \le B$. A \emph{general separable audited contract} $(\mu, (t_i))$ chooses arbitrary $\mu \in \Delta(\Fcal)$ and per-task limited-liability transfers $t_i(A, Y_i) \ge 0$ ($i \in A, Y_i \in \{0, 1\}$), paying $t(A, Y) = \sum_{i \in A} t_i(A, Y_i)$.
+
+\begin{remark}[Tree encoding and Borel measure extension]\label{rem:wtype-borel}
+In Lean~4 (\id{Statement.lean:131--174}), \id{AuditTree m} is realized as \id{WType (@AuditArity m)} with static path-distinctness invariant \id{ValidAt F visited}, ensuring finite depth at most $m$. Because the set of deterministic distinct-task depth-$m$ binary trees $\mathrm{DetBinTree}(m, m)$ with extremal leaf payoffs $\{0, B\}$ is finite, Carath\'eodory's theorem and leafwise expectation extend every lower bound and attainment theorem in Sections~\ref{sec:main1}--\ref{sec:main4} from finite-branching \id{AuditTree} to arbitrary Borel probability measures over finite-depth adaptive audit policies without loss.
+\end{remark}
+
+We first collect the foundational sanity properties and classical-anchor benchmarks isolated in \id{FoundationSpec} (\id{Statement.lean:427--470}).
+
+\begin{proposition}[Foundational recovery and classical baselines]\label{prop:foundation}
+Let $I$ be a valid $m$-task instance, $\Fcal$ downward-closed, and $v : K \to \R$.
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=*,itemsep=1pt]
+  \item \textup{(Observation normalization, F1.)} For all $S, A \subseteq K$, $\Prb_S(Y \mid A) \ge 0$ for every $Y \subseteq A$ and $\sum_{Y \subseteq A} \Prb_S(Y \mid A) = 1$.
+  \item \textup{(Non-adaptive embedding, F2.)} Every $\Fcal$-valid non-adaptive contract $C = (\mu, t)$ embeds into an $\Fcal$-valid, nonnegative \id{AuditTree} $\Tcal$ preserving $B$-boundedness, $\E_S[\Tcal] = \E_S[C]$ for all $S \subseteq K$, and $D_K(\Tcal) = D(C)$.
+  \item \textup{(Exact recovery of~\cite{stt2026} and Laux~\cite{laux2001} at $k = m$, F3.)} For identical valid $P = (c, p, q)$ and $m \ge 1$, $\Fcal_m = 2^K$, every full-effort-IC nonnegative adaptive tree satisfies $\E_K[t] \ge \frac{mc}{1 - \rho^m}$, and a non-adaptive AoN contract attains equality.
+  \item \textup{(General separable optima, F4.)} For $1 \le k \le m$, across all general separable contracts over $\Fcal_k$ implementing $K$,
+  \[
+    \OPT^{\mathrm{Sep}}_{\MinPay}(I) = \sum_{i \in K} \frac{c_i}{1 - \rho_i},
+    \qquad
+    \OPT^{\mathrm{Sep}}_{\MinBudget}(I) = \sum_{i \in K} \frac{c_i}{p_i - q_i},
+  \]
+  both attained (the latter with exact budget cap $\sum_i \frac{c_i}{p_i - q_i}$).
+  \item \textup{(Screening swap rule, Mitten~\cite{mitten1960} / Simon--Kadane~\cite{sk1975}, F5.)} Writing $D_{\mathrm{FF}}(L)$ for the sequential fail-fast AoN audit cost along a list $L$ of tasks ($D_{\mathrm{FF}}([]) = 0$, $D_{\mathrm{FF}}(i :: L') = v_i + p_i D_{\mathrm{FF}}(L')$), if $v_i(1 - p_j) \le v_j(1 - p_i)$ then
+  \[
+    D_{\mathrm{FF}}(\mathrm{pre} \mathbin{\Vert} [i, j] \mathbin{\Vert} \mathrm{suf}) \le D_{\mathrm{FF}}(\mathrm{pre} \mathbin{\Vert} [j, i] \mathbin{\Vert} \mathrm{suf}).
+  \]
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Part~(a) follows by induction on $|A|$: for $A = \emptyset$ the sum is $1$; inserting $i \notin A'$ splits $2^{A' \cup \{i\}}$ into subsets containing $i$ (weighted by $x_i(S)$) and omitting $i$ (weighted by $1 - x_i(S)$), which sum to $1$.
+For~(b), fixing any linear enumeration of each $A \in \Fcal$, querying elements of $A$ in order and paying $t(A, Y)$ at the leaf indexed by the observed success subset $Y \subseteq A$ yields a valid deterministic tree with identical expected pay and audit cost $\sum_{i \in A} v_i$; taking a root chance node with weights $\mu(A)$ yields $\Tcal$.
+Part~(c) is the $k = m$ specialization of Theorem~\ref{thm:main1}(b) proved in Section~\ref{sec:main1} (since $\Fcal_m = 2^K$).
+
+For~(d), let $C = (\mu, t_{\mathrm{task}})$ be any valid separable contract on $\Fcal_k$ implementing $K$. By~(a), marginalizing out $A \setminus \{i\}$ yields
+\[
+  \E_S[C] = \sum_{i \in K} \bigl(x_i(S)\, a_i + (1 - x_i(S))\, b_i\bigr),
+\]
+where $a_i \coloneqq \sum_{A \ni i} \mu(A) t_i(A, 1) \ge 0$ and $b_i \coloneqq \sum_{A \ni i} \mu(A) t_i(A, 0) \ge 0$. Single-task shirk IC for $S = K \setminus \{i\}$ gives $c_i \le (p_i - q_i)(a_i - b_i) \le (p_i - q_i) a_i$, hence $a_i \ge \frac{c_i}{p_i - q_i}$ and
+\[
+  \E_K[C] = \sum_{i \in K} \bigl(p_i a_i + (1 - p_i) b_i\bigr) \ge \sum_{i \in K} p_i \frac{c_i}{p_i - q_i} = \sum_{i \in K} \frac{c_i}{1 - \rho_i}.
+\]
+Under a cap $B$, for every $A \in \Fcal_k$ we have $\sum_{i \in A} t_i(A, 1) \le B$; averaging against $\mu \in \Delta(\Fcal_k)$ gives $B \ge \sum_{A \in \Fcal_k} \mu(A) \sum_{i \in A} t_i(A, 1) = \sum_{i \in K} a_i \ge \sum_{i \in K} \frac{c_i}{p_i - q_i}$. Both bounds are attained by the $1$-task spot-audit separable contract with $B^* \coloneqq \sum_i \frac{c_i}{p_i - q_i} > 0$, $\mu(\{i\}) = \frac{c_i / (p_i - q_i)}{B^*}$ ($\{i\} \in \Fcal_k$ since $k \ge 1$), and $t_i(\{i\}, 1) = B^*$, $t_i(\{i\}, 0) = 0$.
+
+For~(e), expanding $D_{\mathrm{FF}}$ along $\mathrm{pre} \mathbin{\Vert} [i, j] \mathbin{\Vert} \mathrm{suf}$ gives
+\[
+  D_{\mathrm{FF}}(\mathrm{pre} \mathbin{\Vert} [j, i] \mathbin{\Vert} \mathrm{suf}) - D_{\mathrm{FF}}(\mathrm{pre} \mathbin{\Vert} [i, j] \mathbin{\Vert} \mathrm{suf})
+  = \Bigl(\prod_{r \in \mathrm{pre}} p_r\Bigr)\bigl(v_j(1 - p_i) - v_i(1 - p_j)\bigr) \ge 0,
+\]
+since $p_r \ge 0$ for all $r \in \mathrm{pre}$.
+\end{proof}
+
+\section{Adaptive Collapse vs.\ Finite-Budget Separation and Price of Separation}\label{sec:main1}
+
+\begin{theorem}[Main Theorem~1]\label{thm:main1}
+Let $I$ be a valid $m$-task instance and $\Fcal \subseteq 2^K$ a downward-closed audit family.
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=*,itemsep=2pt]
+  \item \textup{(Universal adaptive-to-non-adaptive $\MinPay$ collapse at $B = \infty$.)} Every $\Fcal$-valid nonnegative adaptive tree $\Tcal$ implementing $K$ yields a feasible solution $w \in \R_{\ge 0}^{\Fcal}$ of
+  \begin{equation}\label{eq:lp-minpay}
+    (\mathrm{LP}_{\MinPay}(\Fcal)):\quad
+    \min_{w \in \R_{\ge 0}^{\Fcal}} \sum_{A \in \Fcal} w_A
+    \quad \text{s.t.} \quad
+    \sum_{A \in \Fcal} w_A \Bigl(1 - \prod_{i \in A \setminus S} \rho_i\Bigr) \ge c(K) - c(S) \quad (\forall S \subseteq K)
+  \end{equation}
+  with $\sum_{A \in \Fcal} w_A = \E_K[\Tcal]$. Conversely, every feasible $w$ of~\eqref{eq:lp-minpay} yields an $\Fcal$-valid non-adaptive AoN contract $C$ implementing $K$ with $\E_K[C] = \sum_{A \in \Fcal} w_A$.
+  \item \textup{(Identical-task closed form and exact $\PoSep_{\MinPay}(m, k) = \PoSep_{\MinBudget}(m, k) = k$.)} For every $1 \le k \le m$:
+  \begin{enumerate}[label=\textup{(\roman*)},leftmargin=*,itemsep=1pt]
+    \item For identical valid parameters $P = (c, p, q)$, $\OPT^{\mathrm{Adapt}}_{\MinPay}(\Fcal_k) = \OPT^{\mathrm{NonAdapt}}_{\MinPay}(\Fcal_k) = \frac{mc}{1 - \rho^k}$, attained by a non-adaptive AoN contract.
+    \item For every valid $I$ and every $\Fcal_k$-valid adaptive tree $\Tcal$ implementing $K$, $\OPT^{\mathrm{Sep}}_{\MinPay}(I) \le k \cdot \E_K[\Tcal]$ (if $\Tcal$ is nonnegative) and $\OPT^{\mathrm{Sep}}_{\MinBudget}(I) \le k B$ (if $\Tcal$ is $B$-bounded).
+    \item For every $\varepsilon > 0$, there exist valid instances and non-adaptive $\Fcal_k$-contracts implementing $K$ with $(k - \varepsilon)\E_K[C] < \OPT^{\mathrm{Sep}}_{\MinPay}(I)$ and $(k - \varepsilon) B < \OPT^{\mathrm{Sep}}_{\MinBudget}(I)$.
+  \end{enumerate}
+  \item \textup{(Finite-budget adaptivity separation, universal bound, and fail-fast savings.)}
+  \begin{enumerate}[label=\textup{(\roman*)},leftmargin=*,itemsep=1pt]
+    \item For every $\delta \in (0, 1/8)$, the valid $3$-task instance
+    \[
+      I(\delta) \coloneqq \Bigl(\bigl(\delta, \tfrac{1}{2}, \tfrac{1}{2} - \delta\bigr),\; \bigl(\tfrac{\delta}{2}, 1, 1 - \delta\bigr),\; \bigl(\tfrac{\delta}{2}, \delta, 0\bigr)\Bigr)
+    \]
+    admits a deterministic $\Fcal_2$-valid adaptive tree implementing $K$ with cap $B_{\mathrm{ad}}(\delta) = \frac{3}{3 - 4\delta}$, whereas every $\Fcal_2$-valid non-adaptive contract implementing $K$ requires $B \ge B_{\mathrm{na}}(\delta) \coloneqq \frac{3}{2(1 + \delta)}$ (ratio $\ge \frac{3 - 4\delta}{2(1 + \delta)} \to \frac{3}{2}$; at $\delta = \frac{1}{100}$, $B_{\mathrm{ad}} \le \frac{75}{74}$, $B_{\mathrm{na}} \ge \frac{150}{101}$, ratio $\ge \frac{148}{101}$).
+    \item For all $1 \le k \le m$, every valid $I$, and $B > 0$, if an $\Fcal_k$-valid $B$-bounded adaptive tree implements $K$, then there exists an $\Fcal_k$-valid $(kB)$-bounded non-adaptive contract implementing $K$.
+    \item For identical valid $P = (c, p, q)$, $1 \le k \le m$, and $v \ge 0$, there exists an $\Fcal_k$-valid nonnegative adaptive tree implementing $K$ with optimal expected pay $\frac{mc}{1 - \rho^k}$ and expected verification cost $v \sum_{r=0}^{k-1} p^r$ (division-free, valid including $p = 1$).
+  \end{enumerate}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Proof idea.} Part~(a) tracks expected leaf payments grouped by visited audit set $A \in \Fcal$ and applies a division-free likelihood-ratio induction that avoids $0/0$ at $p_i = 1$. Part~(b) combines single-shirk LP summation and the uncertainty principle for upper bounds with $\rho \to 1^-$ AoN and $q = 0, p \to 0^+$ OR witnesses for tightness. Part~(c) pairs a $2$-level branching tree on $I(\delta)$ with an explicit $3$-line Farkas dual over all $7$ subsets in $\Fcal_2$.
+
+\medskip
+\noindent\textbf{Part (a).} For any subtree $\Tcal$ starting from visited set $V \in \Fcal$ and any $A \in \Fcal$, define the full-effort leaf weight $w_A(V, \Tcal)$ recursively: $w_A(V, \mathrm{leaf}(\tau)) = \tau \ind_{\{V = A\}}$; for $\mathrm{query}(i, \Tcal_1, \Tcal_0)$, $w_A(V, \Tcal) = p_i w_A(V \cup \{i\}, \Tcal_1) + (1 - p_i) w_A(V \cup \{i\}, \Tcal_0)$; and linearly on chance nodes. Structural induction on $\Tcal$ gives $w_A(V, \Tcal) \ge 0$, $w_A(V, \Tcal) = 0$ whenever $V \not\subseteq A$ or $A \notin \Fcal$, and $\sum_{A \in \Fcal} w_A(V, \Tcal) = \E_K[\Tcal]$.
+
+We prove by induction on $\Tcal$ that for every $S \subseteq K$ and $V \in \Fcal$ with $\mathrm{ValidAt}(\Fcal, V, \Tcal)$ and $\mathrm{NonnegPay}(\Tcal)$,
+\begin{equation}\label{eq:leaf-lr}
+  \sum_{A \in \Fcal} w_A(V, \Tcal) \prod_{j \in (A \setminus V) \setminus S} \rho_j \le \E_S[\Tcal].
+\end{equation}
+At a leaf, both sides equal $\tau$ (since $V \in \Fcal$ and $(V \setminus V) \setminus S = \emptyset$). At a chance node, both sides are convex combinations. At $\mathrm{query}(i, \Tcal_1, \Tcal_0)$ (so $i \notin V$ and $V' \coloneqq V \cup \{i\} \in \Fcal$), let $L_1, L_0$ be the inductive lower bounds for $\Tcal_1, \Tcal_0$ from $V'$. If $i \in S$, then $x_i(S) = p_i$ and $(A \setminus V) \setminus S = (A \setminus V') \setminus S$, so $p_i L_1 + (1 - p_i) L_0 \le \E_S[\Tcal]$ matches the left-hand side identically. If $i \notin S$, then $x_i(S) = q_i = p_i \rho_i$ and $(1 - p_i)\rho_i \le 1 - q_i$ (as $(1 - q_i)p_i - (1 - p_i)q_i = p_i - q_i > 0$ and $p_i > 0$; this holds with zero division by $1 - p_i$, including at $p_i = 1$). Because $\E_S[\Tcal_0] \ge 0$ and $\rho_i \ge 0$,
+\[
+  \E_S[\Tcal] = q_i \E_S[\Tcal_1] + (1 - q_i) \E_S[\Tcal_0]
+  \ge \rho_i \bigl(p_i \E_S[\Tcal_1] + (1 - p_i)\E_S[\Tcal_0]\bigr)
+  \ge \rho_i(p_i L_1 + (1 - p_i) L_0).
+\]
+For every $A \in \Fcal$, if $V' \subseteq A$ then $i \in A \setminus V$, so $(A \setminus V) \setminus S = \{i\} \cup ((A \setminus V') \setminus S)$ and multiplying by $\rho_i$ restores $\prod_{j \in (A \setminus V) \setminus S} \rho_j$; if $V' \not\subseteq A$ then $w_A(V', \Tcal_1) = w_A(V', \Tcal_0) = 0$. This completes~\eqref{eq:leaf-lr}. Taking $V = \emptyset$ and $w_A \coloneqq w_A(\emptyset, \Tcal)$ yields
+\[
+  \sum_{A \in \Fcal} w_A \Bigl(1 - \prod_{j \in A \setminus S} \rho_j\Bigr)
+  = \E_K[\Tcal] - \sum_{A \in \Fcal} w_A \prod_{j \in A \setminus S} \rho_j
+  \ge \E_K[\Tcal] - \E_S[\Tcal] \ge c(K) - c(S).
+\]
+Conversely, given feasible $w$ for~\eqref{eq:lp-minpay} with $W \coloneqq \sum_{A \in \Fcal} w_A \ge 0$: if $W = 0$, then $w \equiv 0$ forces $c(K) - c(S) \le 0$ for all $S$ (which for valid $I$ occurs only at $m = 0$, where $\mu(\emptyset) = 1, t \equiv 0$ satisfies IC); if $W > 0$, define $\mu(A) \coloneqq w_A / W$ for $A \in \Fcal$ ($0$ outside) and AoN transfer $t(A, A) \coloneqq W / \prod_{i \in A} p_i$ ($0$ for $Y \ne A$, valid since $p_i > 0$). Then $\E_S[C] = \sum_{A \in \Fcal} \frac{w_A}{W} \bigl(\prod_{i \in A \cap S} p_i \prod_{i \in A \setminus S} q_i\bigr) \frac{W}{\prod_{i \in A} p_i} = \sum_{A \in \Fcal} w_A \prod_{i \in A \setminus S} \rho_i$, giving $\E_K[C] = W$ and $\E_K[C] - \E_S[C] \ge c(K) - c(S)$.
+
+\medskip
+\noindent\textbf{Part (b).} For~(i), let $P = (c, p, q)$ be valid identical parameters and $1 \le k \le m$. By~(a), any full-effort-IC adaptive tree on $\Fcal_k$ yields feasible $w$ for~\eqref{eq:lp-minpay}. Evaluating the full-shirk constraint $S = \emptyset$ gives $mc \le \sum_{A \in \Fcal_k} w_A (1 - \rho^{|A|}) \le (1 - \rho^k) \sum_{A \in \Fcal_k} w_A$ (since $|A| \le k$ and $\rho \in [0, 1)$), so $\E_K[\Tcal] \ge \frac{mc}{1 - \rho^k}$. For attainment, set $w_A \coloneqq \frac{mc}{\binom{m}{k}(1 - \rho^k)}$ on all $k$-subsets $A \in \binom{K}{k}$. Note the elementary chord inequality: for all $0 \le r \le k$ ($k \ge 1$) and $0 \le \rho \le 1$,
+\[
+  k(1 - \rho^r) \ge r(1 - \rho^k)
+  \quad\Longleftrightarrow\quad
+  (1 - \rho)\Bigl(k \sum_{j=0}^{r-1} \rho^j - r \sum_{j=0}^{k-1} \rho^j\Bigr) \ge 0,
+\]
+which holds because the average of the first $r$ terms of the nonincreasing sequence $1 \ge \rho \ge \dots \ge \rho^{k-1}$ is at least the average of all $k$ terms. Summing over $A \in \binom{K}{k}$ and double-counting $|A \setminus S|$ (each $i \in K \setminus S$ belongs to $\binom{m-1}{k-1} = \frac{k}{m}\binom{m}{k}$ sets of size $k$) gives
+\[
+  \sum_{A \in \binom{K}{k}} w_A (1 - \rho^{|A \setminus S|})
+  \ge \frac{mc}{\binom{m}{k}(1 - \rho^k)} \cdot \frac{1 - \rho^k}{k} \sum_{A \in \binom{K}{k}} |A \setminus S|
+  = (m - |S|) c = c(K) - c(S).
+\]
+Applying~(a) lifts $w$ to an AoN non-adaptive contract attaining $\frac{mc}{1 - \rho^k}$.
+
+For~(ii), let $w$ be the LP image of an $\Fcal_k$-valid nonnegative tree $\Tcal$. The single-shirk constraint $S = K \setminus \{i\}$ yields $c_i \le (1 - \rho_i) \sum_{A \in \Fcal_k : i \in A} w_A$, so summing over $i \in K$ gives
+\[
+  \OPT^{\mathrm{Sep}}_{\MinPay}(I) = \sum_{i \in K} \frac{c_i}{1 - \rho_i}
+  \le \sum_{i \in K} \sum_{A \in \Fcal_k : i \in A} w_A
+  = \sum_{A \in \Fcal_k} |A| w_A \le k \sum_{A \in \Fcal_k} w_A = k \cdot \E_K[\Tcal].
+\]
+For $\MinBudget$, let $\Tcal$ be $B$-bounded ($\implies B \ge 0$ since $c(K) > 0$). By the Uncertainty Principle (Theorem~\ref{thm:main2}(a) with $v \equiv 1$, proved independently in Section~\ref{sec:main2}) and structural induction showing expected depth $D_K(\Tcal) \le k$ on $\Fcal_k$, we obtain $\OPT^{\mathrm{Sep}}_{\MinBudget}(I) \le B \cdot D_K(\Tcal) \le k B$.
+
+For~(iii), given $\varepsilon > 0$: for $\MinPay$, pick identical $c = 1, p = 1, q = \rho \in (0, 1)$ close enough to $1$ that $\sum_{r=0}^{k-1} \rho^r > k - \varepsilon$; then $\OPT^{\mathrm{Sep}}_{\MinPay} / \frac{mc}{1 - \rho^k} = \frac{1 - \rho^k}{1 - \rho} = \sum_{r=0}^{k-1} \rho^r > k - \varepsilon$. For $\MinBudget$, pick identical $c = 1, q = 0$, and $p \in (0, 1)$ small enough that $k(1 - p)^{k-1} > k - \varepsilon$ (using $(1 - p)^{k-1} \ge 1 - (k-1)p$); the uniform $k$-audit OR contract paying $B = \frac{m}{k p (1 - p)^{k-1}}$ whenever $Y \ne \emptyset$ has full-effort success probability $1 - (1 - p)^k$ and on any $k$-subset $A$ with $r = |A \setminus S| \in \{0, \dots, k\}$ shirked tasks exhibits probability drop $(1 - p)^{k - r} - (1 - p)^k = p (1 - p)^{k - r} \sum_{j=0}^{r-1} (1 - p)^j \ge r p (1 - p)^{k - 1}$ (equivalently, the tail $F^{(m, k)}_1(\ell) = 1 - \binom{m}{k}^{-1}\sum_{|A|=k}(1-p)^{|A \cap S|}$ is concave in $\ell$ with minimum marginal slope at $\ell = m - 1$ by Theorem~\ref{thm:main3}(b)). Averaging over $A \in \binom{K}{k}$ satisfies every deviation $S \subseteq K$, giving $\OPT^{\mathrm{Sep}}_{\MinBudget} / B = \frac{m/p}{B} = k(1 - p)^{k-1} > k - \varepsilon$.
+
+\medskip
+\noindent\textbf{Part (c).} For~(i), let $0 < \delta < 1/8$ and $I(\delta) = \bigl((\delta, \tfrac{1}{2}, \tfrac{1}{2}-\delta), (\tfrac{\delta}{2}, 1, 1-\delta), (\tfrac{\delta}{2}, \delta, 0)\bigr)$, which is valid since $0 < \delta < 1/8$. Define the deterministic depth-$2$ adaptive tree $\Tcal_{\mathrm{ad}}(B)$: query task~$0$; if $Y_0 = 1$, query task~$1$ and pay $B$ iff $Y_1 = 1$; if $Y_0 = 0$, query task~$2$ and pay $B$ iff $Y_2 = 1$. Its expected payment under effort $S$ is $B\bigl(x_0 x_1 + (1 - x_0) x_2\bigr)$, which equals $\frac{B}{2}(1 + \delta)$ at $S = K$. Table~\ref{tab:adapt-gap} verifies that $B_{\mathrm{ad}}(\delta) = \frac{3}{3 - 4\delta}$ satisfies all $7$ proper shirk constraints ($S \subsetneq K$), with $S = \{2\}$ binding with equality and all remaining six deviations strictly positive on $\delta \in (0, 1/8)$.
+
+\begin{table}[t]
+\centering
+\caption{Exact IC verification for $\Tcal_{\mathrm{ad}}(B)$ at $B = \frac{3}{3 - 4\delta}$ ($\delta \in (0, 1/8)$) across all $7$ proper deviations $S \subsetneq \{0, 1, 2\}$.}
+\label{tab:adapt-gap}
+\scriptsize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Effort $S$ & $c(K) - c(S)$ & $\Delta(S) \coloneqq \frac{\E_K - \E_S}{B}$ & $3\Delta(S) - (3 - 4\delta)(c(K) - c(S))$ & Sign on $(0, 1/8)$ \\
+\midrule
+$\{1, 2\}$ & $\delta$ & $\delta(1 - \delta)$ & $\delta^2$ & $> 0$ \\
+$\{0, 2\}$ & $\delta / 2$ & $\delta / 2$ & $2\delta^2$ & $> 0$ \\
+$\{0, 1\}$ & $\delta / 2$ & $\delta / 2$ & $2\delta^2$ & $> 0$ \\
+$\{2\}$ & $3\delta / 2$ & $\frac{3}{2}\delta - 2\delta^2$ & $0$ & $= 0$ (tight) \\
+$\{1\}$ & $3\delta / 2$ & $\frac{3}{2}\delta$ & $6\delta^2$ & $> 0$ \\
+$\{0\}$ & $\delta$ & $\delta$ & $4\delta^2$ & $> 0$ \\
+$\emptyset$ & $2\delta$ & $2\delta - \delta^2$ & $5\delta^2$ & $> 0$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For the non-adaptive lower bound, let $C = (\mu, t)$ be any $\Fcal_2$-valid $B$-bounded non-adaptive contract implementing $K$ ($B \ge 0$). Take the single-shirk Farkas dual weights $y = (\frac{1}{2}, 1, 1)$ on $K \setminus \{0\}, K \setminus \{1\}, K \setminus \{2\}$:
+\[
+  \frac{3\delta}{2} = \frac{1}{2} c_0 + c_1 + c_2
+  \le \sum_{A \in \Fcal_2} \mu(A) \sum_{Y \subseteq A} t(A, Y)\, \gamma_A(Y),
+\]
+where $\gamma_A(Y) \coloneqq \sum_{j=0}^2 y_j\bigl(\Prb_K(Y \mid A) - \Prb_{K \setminus \{j\}}(Y \mid A)\bigr)$. Since $0 \le t(A, Y) \le B$, each inner sum is bounded above by $B \sum_{Y \subseteq A} \max(\gamma_A(Y), 0)$. Evaluating all $7$ subsets $A \in \Fcal_2$:
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+  \item $A = \emptyset$: $\gamma = 0 \le \delta(1 + \delta)$.
+  \item Singletons: $\sum \gamma_+ = \frac{\delta}{2}$ ($A=\{0\}$) and $\delta$ ($A=\{1\}, \{2\}$), all $\le \delta(1 + \delta)$.
+  \item $A = \{0, 1\}$: $\gamma(\emptyset) = -\frac{\delta}{2}, \gamma(\{0\}) = -\frac{\delta}{2}, \gamma(\{1\}) = 0, \gamma(\{0,1\}) = \delta \implies \sum \gamma_+ = \delta \le \delta(1 + \delta)$.
+  \item $A = \{0, 2\}$: $\gamma(\emptyset) = -\delta + \frac{\delta^2}{2} \le 0$, $\gamma(\{0\}) = -\frac{\delta^2}{2} \le 0$, $\gamma(\{2\}) = \frac{\delta - \delta^2}{2} \ge 0$, $\gamma(\{0, 2\}) = \frac{\delta + \delta^2}{2} \ge 0 \implies \sum \gamma_+ = \delta \le \delta(1 + \delta)$.
+  \item $A = \{1, 2\}$: $\gamma(\emptyset) = -\delta + \delta^2 \le 0$, $\gamma(\{1\}) = \gamma(\{2\}) = -\delta^2 \le 0$, $\gamma(\{1, 2\}) = \delta + \delta^2 \ge 0 \implies \sum \gamma_+ = \delta(1 + \delta)$.
+\end{itemize}
+Averaging over $\mu \in \Delta(\Fcal_2)$ yields $\frac{3\delta}{2} \le B\,\delta(1 + \delta)$, so $B \ge \frac{3}{2(1 + \delta)}$.
+
+For~(ii), if an $\Fcal_k$-valid $B$-bounded adaptive tree implements $K$, then Part~(b)(ii) yields $\OPT^{\mathrm{Sep}}_{\MinBudget}(I) \le kB$; hence the $1$-task spot-audit separable contract of Proposition~\ref{prop:foundation}(d) is non-adaptive on $\Fcal_1 \subseteq \Fcal_k$ and bounded by $kB$.
+
+For~(iii), for each $k$-subset $A \in \binom{K}{k}$ fixed in some order $[i_0, \dots, i_{k-1}]$, build the fail-fast tree $\Tcal_{\mathrm{FF}}(A, \tau)$ that queries $i_0, i_1, \dots, i_{k-1}$ in sequence, immediately stopping with leaf payoff $0$ upon the first failure and paying $\tau \coloneqq \frac{mc}{p^k(1 - \rho^k)}$ only if all $k$ succeed. By induction on the list length, $\E_S[\Tcal_{\mathrm{FF}}(A, \tau)] = \tau \prod_{i \in A} x_i(S)$ (identical to non-adaptive AoN) and $D_K(\Tcal_{\mathrm{FF}}(A, \tau)) = v \sum_{r=0}^{k-1} p^r$ (valid including $p = 1$). Mixing uniformly over $A \in \binom{K}{k}$ via a root chance node inherits exact IC and expected pay $\frac{mc}{1 - \rho^k}$ from Part~(b)(i) with expected audit cost $v \sum_{r=0}^{k-1} p^r$.
+\end{proof}
+
+\section{Uncertainty Principle, Russo--Abel Barrier, and 3-Regime Phase Transition}\label{sec:main2}
+
+\begin{theorem}[Main Theorem~2]\label{thm:main2}
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=*,itemsep=2pt]
+  \item \textup{(Budget--Verification Uncertainty Principle, tightness, and Stackelberg attainment.)}
+  For every valid $I$, downward-closed $\Fcal$, $v \ge 0$, $B \ge 0$, and $\Fcal$-valid $B$-bounded adaptive tree $\Tcal$ implementing $K$,
+  \begin{equation}\label{eq:uncertainty}
+    B \cdot D_K(\Tcal) \ge \sum_{i \in K} \frac{v_i c_i}{p_i - q_i}.
+  \end{equation}
+  Whenever $m \ge 1$, $\{i\} \in \Fcal$ for all $i \in K$, and $B \ge \OPT^{\mathrm{Sep}}_{\MinBudget}(I)$, a $1$-task spot-auditing tree attains equality in~\eqref{eq:uncertainty} with total cost $\sum_{i \in K} \bigl(p_i + \frac{v_i}{B}\bigr) \frac{c_i}{p_i - q_i}$. Furthermore, for every finite $B > 0$ and downward-closed $\Fcal$, if at least one $\Fcal$-valid $B$-bounded adaptive tree implements $K$, then there exists an $\Fcal$-valid $B$-bounded full-effort-IC tree $\Tcal^*$ minimizing total cost $C_{\mathrm{tot}}(\Tcal) = \E_K[t] + D_K(\Tcal)$ over all such trees.
+
+  \item \textup{(Stirling-free peak bound and Russo--Abel / TV barriers.)}
+  For every $n \ge 0$ and $p \in [0, 1]$,
+  \begin{equation}\label{eq:peak}
+    b^*(n, p) \coloneqq \max_{0 \le j \le n} b_{n, p}(j) \le \frac{2}{\sqrt{n p(1 - p) + 1}}.
+  \end{equation}
+  For identical valid $P = (c, p, q)$ with $p < 1$, $1 \le k \le m$, and every (possibly non-monotone) $\Fcal_k$-valid $B$-bounded non-adaptive contract $C$ implementing $K$,
+  \begin{equation}\label{eq:russo-tv}
+    B \ge \max\!\left(\frac{mc}{k(p - q)\, b^*(k - 1, p)},\; \frac{mc}{\TV(\Bin(k, p), \Bin(k, q))}\right).
+  \end{equation}
+  If in addition $C$ is AoN and $\mu$ is supported solely on sets of size $|A| = k$, then $B \ge \frac{mc}{p^k - q^k}$.
+
+  \item \textup{(Exact 3-regime anti-bundling phase transition, unconditional bound, and low-reliability reversal.)}
+  Let $P = (c, p, q)$ be valid identical parameters with $0 < q < p < 1$, $m \ge 2$, $v > 0$, $B \ge \frac{mc}{p - q}$, $\lambda \coloneqq v / B$, and $C_{k=1} \coloneqq \frac{mc(p + \lambda)}{p - q}$.
+  \begin{enumerate}[label=\textup{(\roman*)},leftmargin=*,itemsep=1pt]
+    \item \emph{High-reliability Regime~I ($p + q \ge 1$ and $\lambda \ge \frac{pq}{1 - q}$):} Every $2^K$-valid $B$-bounded adaptive tree $\Tcal$ implementing $K$ satisfies $C_{\mathrm{tot}}(\Tcal) \ge C_{k=1}$.
+    \item \emph{High-reliability Regime~II ($p + q \ge 1$ and $\frac{pq}{2 - p - q} \le \lambda < \frac{pq}{1 - q}$):} Every $2^K$-valid $B$-bounded non-adaptive contract $C$ implementing $K$ satisfies $C_{\mathrm{tot}}(C) \ge C_{k=1}$, whereas there exists an $\Fcal_2$-valid $B$-bounded adaptive tree $\Tcal$ implementing $K$ with $C_{\mathrm{tot}}(\Tcal) < C_{k=1}$.
+    \item \emph{High-reliability Regime~III ($p + q \ge 1$ and $\lambda < \frac{pq}{2 - p - q}$):} There exists an $\Fcal_2$-valid $B$-bounded non-adaptive AoN contract $C$ implementing $K$ with $C_{\mathrm{tot}}(C) < C_{k=1}$.
+    \item \emph{Unconditional adaptive threshold:} For all $0 < q < p < 1$, if $\lambda \ge \frac{pq}{p - q}$, then every $2^K$-valid $B$-bounded adaptive tree implementing $K$ satisfies $C_{\mathrm{tot}}(\Tcal) \ge C_{k=1}$.
+    \item \emph{$m$-independent AoN batch cap:} For every valid $P$ ($0 < q < p < 1$) and $\lambda > 0$, there exists $K_0 = K_0(P, \lambda) \in \N$ such that for all $m \ge k \ge K_0$, $C_{k=1} < \frac{mc(p^k + \lambda k)}{p^k - q^k}$.
+    \item \emph{Low-reliability reversal ($p + q < 1$):} At $m = 3$, $(c, p, q) = (1, \frac{1}{2}, \frac{1}{4})$, $B = 12$: a non-adaptive $2$-of-$3$ contract at $v = \frac{4}{3}$ ($\lambda = \frac{1}{9} > \frac{1}{10} = \frac{pq}{2 - p - q}$) achieves $C_{\mathrm{tot}} = \frac{80}{11} < \frac{22}{3} = C_{k=1}$, and a depth-$3$ adaptive tree $\Tcal^*$ at $v = \frac{12}{5}$ ($\lambda = \frac{1}{5} > \frac{1}{6} = \frac{pq}{1 - q}$, critical $\lambda_{\mathrm{crit}} = \frac{5}{22}$) achieves $C_{\mathrm{tot}} = \frac{696}{85} < \frac{42}{5} = C_{k=1}$.
+  \end{enumerate}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Proof idea.} Part~(a) pairs single-shirk tree telescoping with compactness of the finite-dimensional simplex over deterministic extremal-payoff binary trees. Part~(b) proves $n p(1 - p) b_{n, p}(j)^2 \le 1/4$ without Stirling's formula via two monotone factorial envelopes and applies Abel summation to the unimodal Binomial mode. Part~(c) uses a normalized two-potential Bellman tree induction $(J, I \ge 0)$ in Regime~I and the unconditional regime, and reduces non-adaptive Regime~II via Binomial MLRP to monotonicity of $\Psi_{k, s}$ established by $10$ barycentric base certificates and Pascal induction.
+
+\medskip
+\noindent\textbf{Part (a).} First, by structural induction on $\Tcal$ from visited set $V$, for any $j \notin V$ and any $B$-bounded subtree $\Tcal$ valid from $V$,
+\begin{equation}\label{eq:single-shirk-tel}
+  \E_K[\Tcal] - \E_{K \setminus \{j\}}[\Tcal] \le B(p_j - q_j)\Prb_K(j \text{ audited in }\Tcal).
+\end{equation}
+At a leaf both sides vanish; chance nodes preserve~\eqref{eq:single-shirk-tel} by linearity. At $\mathrm{query}(i, \Tcal_1, \Tcal_0)$: if $i = j$, static path distinctness guarantees $j$ is never queried again in $\Tcal_1$ or $\Tcal_0$, so $\E_{K \setminus \{j\}}[\Tcal_b] = \E_K[\Tcal_b] \in [0, B]$ for $b \in \{1, 0\}$; thus
+\[
+  \E_K[\Tcal] - \E_{K \setminus \{j\}}[\Tcal]
+  = (p_j - q_j)\bigl(\E_K[\Tcal_1] - \E_K[\Tcal_0]\bigr)
+  \le B(p_j - q_j) = B(p_j - q_j)\Prb_K(j \text{ audited}).
+\]
+If $i \ne j$, then $x_i(K) = x_i(K \setminus \{j\}) = p_i$ and $j \notin V \cup \{i\}$, so taking the $p_i / (1 - p_i)$ combination of the inductive bounds on $\Tcal_1, \Tcal_0$ yields~\eqref{eq:single-shirk-tel}. Combining~\eqref{eq:single-shirk-tel} at $V = \emptyset$ with single-shirk IC $c_j \le \E_K[\Tcal] - \E_{K \setminus \{j\}}[\Tcal]$, multiplying by $v_j / (p_j - q_j) \ge 0$, and summing over $j \in K$ gives~\eqref{eq:uncertainty} via $D_K(\Tcal) = \sum_{j \in K} v_j \Prb_K(j \text{ audited})$. For tightness when $B \ge \OPT^{\mathrm{Sep}}_{\MinBudget}(I)$, set $\alpha_i \coloneqq \frac{c_i}{B(p_i - q_i)} > 0$ ($\sum_i \alpha_i \le 1$) and build the chance node mixing $\mathrm{query}(i, \mathrm{leaf}(B), \mathrm{leaf}(0))$ with weight $\alpha_i$ and $\mathrm{leaf}(0)$ with weight $1 - \sum_i \alpha_i$.
+
+For finite-$B$ Stackelberg attainment, let $\mathrm{DetBinTree}(m, d)$ be the finite type of deterministic binary trees of depth at most $d$ with leaf payoffs in $\{0, B\}$ (carrying finite-type equivalence $\mathrm{DetBinTree}(m, 0) \simeq \mathrm{Bool}$ and $\mathrm{DetBinTree}(m, d+1) \simeq \mathrm{Bool} \oplus (\mathrm{Fin}\,m \times \mathrm{DetBinTree}(m, d)^2)$). By structural induction on $\Tcal$ (pushing every leaf payoff $\tau \in [0, B]$ to the convex combination $\frac{\tau}{B} \mathrm{leaf}(B) + (1 - \frac{\tau}{B})\mathrm{leaf}(0)$ and distributing convex mixtures over query branches), every $\Fcal$-valid $B$-bounded adaptive tree $\Tcal$ of remaining capacity $d \ge m - |V|$ is payoff- and audit-cost-equivalent to a probability distribution $\nu \in \Delta(\mathrm{DetBinTree}(m, m))$ supported exclusively on $\Fcal$-valid deterministic trees. On the finite-dimensional compact simplex $\Delta(\mathcal{V}_{\Fcal})$, the full-effort IC constraints ($\forall S \subseteq K$) are finitely many closed linear inequalities, so the feasible set is compact and nonempty; hence the continuous linear objective $\nu \mapsto \E_\nu[C_{\mathrm{tot}}]$ attains its minimum at some $\nu^*$, which assembles into a root chance node $\Tcal^*$.
+
+\medskip
+\noindent\textbf{Part (b).} We first prove~\eqref{eq:peak} without Stirling's formula. For integers $a, b \ge 1$ and $p \in [0, 1]$, setting $r \coloneqq \frac{a}{a + b} \in (0, 1)$, the inequality $1 + x \le e^x$ gives $\frac{p}{r} \le e^{(p-r)/r}$ and $\frac{1-p}{1-r} \le e^{(r-p)/(1-r)}$; raising to powers $a$ and $b$ and multiplying cancels the exponent identically, giving
+\begin{equation}\label{eq:weighted-amgm}
+  p^a (1 - p)^b \le \frac{a^a b^b}{(a + b)^{a + b}}.
+\end{equation}
+Define two factorial envelopes for $m \in \N$:
+\[
+  v_m \coloneqq \frac{(m!)^2 (2e)^{2m}}{(2m + 2)^{2m + 1}},
+  \qquad
+  u_m \coloneqq \frac{(m!)^2 (2e)^{2m}}{(2m + 1)^{2m + 1}}.
+\]
+At $m = 0$, $v_0 = \frac{1}{2}$ and $u_0 = 1$. For $v_{m+1} \le v_m$, it suffices that $e^2 \le \bigl(\frac{2m+4}{2m+2}\bigr)^{2m+3}$, which follows by applying $(1 - y) e^{2y} \le 1 + y$ for $y \ge 0$ at $y = \frac{1}{2m+3}$ (proved by differentiating $h(t) \coloneqq (1 + t) e^{-t} - (1 - t) e^t$, which has $h(0) = 0$ and $h'(t) = t(e^t - e^{-t}) \ge 0$ on $[0, y]$, then multiplying $(1 - y)e^y \le (1 + y)e^{-y}$ by $e^y > 0$). For $u_{m+1} \ge u_m$, it suffices that $(2m+3)^{2m+3} \le e^2 (2m+1)^{2m+1}(2m+2)^2$, or equivalently $(2m+3)\ln(2m+3) - (2m+1)\ln(2m+1) - 2\ln(2m+2) \le 2$. Setting $z \coloneqq \frac{1}{2m+2} \in (0, 1)$, the function $H(t) \coloneqq (1 + t)\ln(1 + t) - (1 - t)\ln(1 - t) - 2t$ satisfies $H(0) = 0$ and $H'(t) = \ln(1 - t^2) \le 0$ on $[0, z]$, so $(1 + z)\ln(1 + z) - (1 - z)\ln(1 - z) \le 2z$; substituting $1 \pm z = \frac{2m + 2 \pm 1}{2m + 2}$ and multiplying by $2m + 2$ yields the required logarithmic inequality. Thus $v_m \le \frac{1}{2}$ and $u_m \ge 1$ for all $m \ge 0$. Applying~\eqref{eq:weighted-amgm} with $a = 2j + 1, b = 2(n - j) + 1$ ($0 \le j \le n$) gives
+\[
+  n p(1 - p) b_{n, p}(j)^2
+  = n \binom{n}{j}^2 p^{2j+1}(1 - p)^{2(n-j)+1}
+  \le \frac{n}{2n + 2} \cdot \frac{v_n}{u_j u_{n - j}}
+  \le \frac{1}{2} \cdot \frac{1/2}{1 \cdot 1} = \frac{1}{4}.
+\]
+Because $b_{n, p}(j) \in [0, 1]$, we obtain $b_{n, p}(j)^2 (n p(1 - p) + 1) \le \frac{1}{4} + 1 < 4$, proving~\eqref{eq:peak}.
+
+Next, for any $n \ge 0$ and $p \in [0, 1]$, the difference identity
+$b_{n, p}(j + 1) - b_{n, p}(j) = \binom{n}{j} p^j (1 - p)^{n - j - 1} \frac{(n + 1)p - (j + 1)}{j + 1}$
+shows that $b_{n, p}$ is unimodal with some peak $m^*$. For any nonnegative unimodal sequence $(b_j)_{j=0}^n$ with peak $b^*$ and any $t_0, \dots, t_{n+1} \in [0, B]$ (not assumed monotone), Abel summation gives
+\begin{align*}
+  \sum_{j=0}^{n} (t_{j+1} - t_j) b_j
+  &= t_{n+1} b_n - t_0 b_0 + \sum_{j=0}^{m^*-1} t_{j+1}(b_j - b_{j+1}) + \sum_{j=m^*}^{n-1} t_{j+1}(b_j - b_{j+1}) \\
+  &\le B b_n + 0 + B(b_{m^*} - b_n) = B b^*,
+\end{align*}
+since $b_j - b_{j+1} \le 0$ for $j < m^*$ and $\ge 0$ for $j \ge m^*$. For any fixed audit set $A$ of size $r \ge 1$ and transfers $t(A, Y) \in [0, B]$, letting $\bar{t}_A(j) \coloneqq \binom{r}{j}^{-1} \sum_{Y \subseteq A, |Y| = j} t(A, Y) \in [0, B]$, averaging the single-shirk payment difference over $i \in A$ gives the discrete Russo--Abel identity
+\[
+  \sum_{i \in A} \bigl(\E_K[t \mid A] - \E_{K \setminus \{i\}}[t \mid A]\bigr)
+  = r(p - q) \sum_{j=0}^{r-1} \bigl(\bar{t}_A(j + 1) - \bar{t}_A(j)\bigr) b_{r-1, p}(j)
+  \le r(p - q) B\, b^*(r - 1, p).
+\]
+Moreover, for any $n \ge 0$ and $0 \le j \le n$, the binomial identities $(j + 1)\binom{n + 1}{j + 1} = (n + 1)\binom{n}{j} = (n + 1 - j)\binom{n + 1}{j}$ yield the mediant decomposition
+\[
+  (n + 1)\, b_{n, p}(j) = (n + 1 - j)\, b_{n + 1, p}(j) + (j + 1)\, b_{n + 1, p}(j + 1) \le (n + 2)\, b^*(n + 1, p).
+\]
+Choosing $j$ attaining $b^*(n, p)$ gives $(n + 1) b^*(n, p) \le (n + 2) b^*(n + 1, p)$, so induction gives $r\, b^*(r - 1, p) \le k\, b^*(k - 1, p)$ for every $1 \le r \le k$. Summing single-shirk IC over all $i \in K$ and averaging over $\mu \in \Delta(\Fcal_k)$ gives $mc \le k(p - q) B\, b^*(k - 1, p)$. For the TV bound, $\E_K[t \mid A] - \E_\emptyset[t \mid A] = \sum_{j=0}^r \bar{t}_A(j)(b_{r, p}(j) - b_{r, q}(j)) \le B\,\TV(\Bin(r, p), \Bin(r, q)) \le B\,\TV(\Bin(k, p), \Bin(k, q))$ (by coupling monotonicity $\TV_r \le \TV_{r+1}$); combining with full-shirk IC gives $mc \le B\,\TV_k$. Both denominators are strictly positive for $0 \le q < p < 1$ and $k \ge 1$, giving~\eqref{eq:russo-tv}. Finally, if $C$ is AoN supported on $|A| = k$, full-shirk IC directly yields $mc \le \sum_{|A| = k} \mu(A)(p^k - q^k) t(A, A) \le (p^k - q^k) B$.
+
+\medskip
+\noindent\textbf{Part (c).} Let $0 < q < p < 1$, $m \ge 2$, $v > 0$, $B \ge \frac{mc}{p - q}$, and $\lambda = v / B > 0$.
+
+\emph{Regime~I and unconditional bound (i, iv).} For any tree $\Tcal$, define the normalized Bellman potentials (with $\tilde{E}_S(\Tcal) \coloneqq \E_S[\Tcal]/B$ and $d(\Tcal) \coloneqq D_K(\Tcal)/v$):
+\[
+  J(\Tcal) \coloneqq \lambda\, d(\Tcal) + \frac{p + \lambda}{p - q}\tilde{E}_\emptyset(\Tcal) - \frac{q + \lambda}{p - q}\tilde{E}_K(\Tcal),
+  \qquad
+  I(\Tcal) \coloneqq p\, J(\Tcal) - (p + \lambda)\tilde{E}_\emptyset(\Tcal) + \lambda.
+\]
+Direct algebra at a leaf $\tau \in [0, B]$ yields $J = \tau / B \ge 0$ and $I = \lambda(1 - \tau / B) \ge 0$. Both $J$ and $I$ are affine in chance-node weights. At a query node $\Tcal = \mathrm{query}(i, \Tcal_1, \Tcal_0)$ with $u_b \coloneqq \tilde{E}_\emptyset(\Tcal_b) \in [0, 1]$, substituting $d(\Tcal) = 1 + p\,d(\Tcal_1) + (1 - p)\,d(\Tcal_0)$, $\tilde{E}_K(\Tcal) = p\,\tilde{E}_K(\Tcal_1) + (1 - p)\tilde{E}_K(\Tcal_0)$, and $\tilde{E}_\emptyset(\Tcal) = q\,u_1 + (1 - q)\,u_0$ yields three exact algebraic identities:
+\begin{align*}
+  J(\Tcal) &= I(\Tcal_1) + (1 - p)\,J(\Tcal_0) + (p + \lambda)\,u_0, \\
+  I(\Tcal) &= p\,I(\Tcal_1) + p(1 - p)\,J(\Tcal_0) + (p + \lambda)(p + q - 1)\,u_0 + \bigl(\lambda - q(p + \lambda)\,u_1\bigr), \\
+  I(\Tcal) &= p\,I(\Tcal_1) + (1 - p)\,I(\Tcal_0) + q(p + \lambda)\,u_0 + \bigl(p\lambda - q(p + \lambda)\,u_1\bigr).
+\end{align*}
+If $p + q \ge 1$ and $\lambda \ge \frac{pq}{1 - q}$, then $\lambda - q(p + \lambda) u_1 \ge \lambda(1 - q) - pq \ge 0$, so the first two identities preserve $J \ge 0, I \ge 0$ inductively. If $\lambda \ge \frac{pq}{p - q}$ (for any $0 < q < p < 1$), then $p\lambda - q(p + \lambda) u_1 \ge \lambda(p - q) - pq \ge 0$, so the first and third identities preserve $J \ge 0, I \ge 0$. Finally, for any full-effort-IC tree $\Tcal$ (note this lower bound holds for every $B > 0$),
+\[
+  C_{\mathrm{tot}}(\Tcal) - C_{k=1}
+  = B\,J(\Tcal) + \frac{p + \lambda}{p - q}\bigl(\E_K[\Tcal] - \E_\emptyset[\Tcal] - mc\bigr) \ge 0.
+\]
+
+\emph{Regime~II non-adaptive dominance (ii, lower bound).} Assume $p + q \ge 1$ and $\lambda \ge \lambda_0 \coloneqq \frac{pq}{2 - p - q}$. For any non-adaptive $B$-bounded contract $C = (\mu, t)$, writing $\bar{u}_A(j) \in [0, 1]$ for the normalized average transfer at $|Y| = j$, we have
+\[
+  \frac{C_{\mathrm{tot}}(C) - C_{k=1}}{B}
+  \ge \sum_{A \in 2^K} \mu(A) \Bigl(\lambda |A| + \sum_{j=0}^{|A|} \Bigl(\frac{p + \lambda}{p - q} b_{|A|, q}(j) - \frac{q + \lambda}{p - q} b_{|A|, p}(j)\Bigr)\bar{u}_A(j)\Bigr).
+\]
+Fix $r = |A|$. For $r = 0$ the bracket is $\bar{u}(0) \ge 0$; for $r = 1$ it is $\lambda + (1 + \lambda)\bar{u}(0) - \lambda \bar{u}(1) \ge 0$. For $r \ge 2$, the Binomial ratio $b_{r, p}(j) / b_{r, q}(j)$ is strictly increasing in $j$, so the coefficient of $\bar{u}(j)$ crosses from positive to nonpositive at a unique threshold $s \in \{0, \dots, r + 1\}$. Minimizing over $\bar{u}(j) \in [0, 1]$ sets $\bar{u}(j) = 0$ for $j < s$ and $1$ for $j \ge s$ (trivially $\ge 0$ if $s = r + 1$). For $s \le r$, writing $F_r(x, s) \coloneqq \sum_{j=s}^r b_{r, x}(j)$, the tail Lipschitz bound $F_r(p, s) - F_r(q, s) \le r(p - q)$ (by coupling $r$ independent Bernoullis) shows the minimized expression is nondecreasing in $\lambda$, so it suffices to check $\lambda = \lambda_0$, where exact factorization in terms of $\Psi_{r, s}(x) \coloneqq \frac{r x - F_r(x, s)}{x(2 - x)}$ gives
+\[
+  \lambda_0 r + \frac{p + \lambda_0}{p - q} F_r(q, s) - \frac{q + \lambda_0}{p - q} F_r(p, s)
+  = \frac{pq(2 - p)(2 - q)}{(p - q)(2 - p - q)}\bigl(\Psi_{r, s}(p) - \Psi_{r, s}(q)\bigr).
+\]
+It remains to prove $\Psi_{r, s}(p) \ge \Psi_{r, s}(q)$ for all $r \ge 2$, $0 \le s \le r$, $0 < q < p < 1$, $p + q \ge 1$:
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+  \item \emph{Endpoints $s = 0$ and $s = r$:} At $s = 0$, $F_r(x, 0) = 1$, and clearing positive denominators $p(2 - p)q(2 - q)$ yields $(r p - 1)q(2 - q) - (r q - 1)p(2 - p) = (p - q)(r pq + 2 - p - q) > 0$. At $s = r$ ($r \ge 2$), $F_r(x, r) = x^r$ gives $\Psi_{r, r}(x) = \frac{r - x^{r - 1}}{2 - x}$; for $r = 2$ this is identically $1$, and for $r \ge 3$, clearing $(2 - p)(2 - q) > 0$ and factoring $p^{r-1} - q^{r-1}$ gives $(p - q)\bigl(r - p^{r-2} - q^{r-2} - (p + q - pq)\sum_{i=0}^{r-3} p^i q^{r-3-i}\bigr) \ge 0$ since $p, q \in (0, 1)$ and $p + q - pq \in [0, 1]$ bound the subtracted sum by $2 + (r - 2) = r$.
+  \item \emph{Ten barycentric base cases ($r \in \{2, 3, 4, 5\}$, $1 \le s \le r - 1$):} Parameterize the high-reliability simplex by $t \coloneqq p + q - 1 \ge 0$, $d \coloneqq p - q > 0$, $w \coloneqq 1 - p > 0$, $S \coloneqq t + d + 2w > 0$, so $p = (t + d + w)/S$ and $q = (t + w)/S$. Clearing positive denominators, every one of the $10$ interior numerators expands into a homogeneous polynomial in $(t, d, w)$ with exclusively nonnegative integer coefficients.
+  \item \emph{Analytic step lemma $(1 + p) b_{r, p}(j) \le p$ for all $r \ge 5, 0 \le j < r, p \in [1/2, 1]$:} At $j = r - 1$, rewriting $(1 + p) r p^{r-1}(1 - p) = p \cdot r p^{r-2}(1 - p^2)$ and setting $\tau \coloneqq (1 - p^2)/p^2 \ge 0$ reduces to $r^2 \tau^2 \le (1 + \tau)^r$, proved for $r = 5$ by the exact SOS identity $640\bigl((1 + \tau)^5 - 25\tau^2\bigr) = 160(2 - 3\tau)^2 + \tau\bigl((80\tau - 69)^2 + 359\bigr) + 3200\tau^4 + 640\tau^5 \ge 0$, and for $r \ge 6$ by keeping the $j \in \{1, 2, 3\}$ binomial terms whose quadratic discriminant in $\tau$ satisfies $24(r-1)(r-2)\bigl(1 - \frac{r+1}{2}\tau + \frac{(r-1)(r-2)}{6}\tau^2\bigr) = \bigl(2(r-1)(r-2)\tau - 3(r+1)\bigr)^2 + 3\bigl(5r(r-6) + 13\bigr) > 0$. At $r = 5, j \in \{0, 1, 2, 3\}$, setting $r_0 = 2p - 1 \ge 0, u_0 = 2(1 - p) \ge 0$, $64\bigl(p - (1 + p) b_{5, p}(j)\bigr)$ is an explicit degree-$6$ nonnegative-coefficient polynomial in $(r_0, u_0)$. For $r \ge 5 \to r + 1$, $j = r$ is the analytic endpoint above, $j = 0$ scales by $1 - p \le 1$, and $1 \le j < r$ follows by Pascal convexity $b_{r+1, p}(j) = p b_{r, p}(j - 1) + (1 - p) b_{r, p}(j)$.
+  \item \emph{Induction $r \ge 5 \to r + 1$ ($1 \le s \le r$):} Using the convex Pascal identity $F_{r+1}(x, s) = x F_r(x, s - 1) + (1 - x) F_r(x, s)$ gives the exact recursion $\Psi_{r+1, s}(x) = x\Psi_{r, s-1}(x) + (1 - x)\Psi_{r, s}(x) + \frac{1}{2 - x}$. Combining with $\Psi_{r, s-1}(p) - \Psi_{r, s}(p) = -\frac{b_{r, p}(s - 1)}{p(2 - p)}$ yields the exact step-difference identity
+  \begin{align*}
+    \Psi_{r+1, s}(p) - \Psi_{r+1, s}(q)
+    &= q\bigl(\Psi_{r, s-1}(p) - \Psi_{r, s-1}(q)\bigr) + (1 - q)\bigl(\Psi_{r, s}(p) - \Psi_{r, s}(q)\bigr) \\
+    &\quad + \frac{p - q}{p(2 - p)(2 - q)}\bigl(p - (2 - q)\, b_{r, p}(s - 1)\bigr).
+  \end{align*}
+  The first two terms are $\ge 0$ by the induction hypothesis at $r$. For the third term, $p + q \ge 1$ and $p > q$ imply $p \ge \frac{1}{2}$ and $2 - q \le 1 + p$, so the analytic step lemma gives $(2 - q)\, b_{r, p}(s - 1) \le (1 + p)\, b_{r, p}(s - 1) \le p$. Hence $\Psi_{r+1, s}(p) \ge \Psi_{r+1, s}(q)$.
+\end{itemize}
+\emph{Strict Regime~II/III witnesses (ii, iii).} Since $p + q \ge 1$, $p^2 - q^2 = (p + q)(p - q) \ge p - q$, so setting $w_2 \coloneqq \frac{mc}{p^2 - q^2}$ gives $\alpha \coloneqq w_2 / B \in (0, 1]$. Mixing $\emptyset$ (skip audit, weight $1 - \alpha$) with uniform pairs $A \in \binom{K}{2}$ (total weight $\alpha$, paying $B$ on full pair success) yields both the adaptive fail-fast $k = 2$ AoN tree (Regime~II) and the non-adaptive $k = 2$ AoN contract (Regime~III), each $B$-bounded and full-effort IC by Theorem~\ref{thm:main1}(b), with total costs $w_2(p^2 + \lambda(1 + p))$ and $w_2(p^2 + 2\lambda)$. Direct algebra shows $w_2(p^2 + \lambda(1 + p)) < C_{k=1} \iff \lambda < \frac{pq}{1 - q}$ and $w_2(p^2 + 2\lambda) < C_{k=1} \iff \lambda < \frac{pq}{2 - p - q}$.
+
+\emph{Bounded AoN batch size (v).} Set $K_0 \coloneqq \max\bigl(1, \lfloor \frac{p + \lambda}{\lambda(p - q)} \rfloor + 1\bigr)$. For $m \ge k \ge K_0$, $0 < p^k - q^k \le 1$ and $\lambda k > \frac{p + \lambda}{p - q}$, hence $\frac{p^k + \lambda k}{p^k - q^k} > \lambda k > \frac{p + \lambda}{p - q}$; multiplying by $mc > 0$ yields the claim.
+
+\emph{Low-reliability reversal (vi).} At $m = 3, (c, p, q) = (1, \frac{1}{2}, \frac{1}{4}), B = 12$:
+(1) Non-adaptive $2$-of-$3$ inspects $K$ with probability $\mu(K) = \frac{8}{11}$ and $\emptyset$ with $\frac{3}{11}$, paying $12$ iff $|Y| \ge 2$ ($B_{\mathrm{req}} = \frac{96}{11} \le 12$); at $v = \frac{4}{3}$ ($\lambda = \frac{1}{9}$), all $7$ proper deviations hold and $C_{\mathrm{tot}} = \frac{80}{11} < \frac{22}{3} = C_{k=1}$.
+(2) Let $\bar{\Tcal}$ be the unmixed uniform mixture (weight $\frac{1}{3}$ each) of the three cyclic rotations of the depth-$3$ branch ``query $i$; on $0$ stop and pay $0$; on $1$ query $j$; on $1$ pay $12$; on $0$ query $k$ and pay $12$ iff $Y_k = 1$''. For $\bar{\Tcal}$, normalized expected payments by effort count $\ell \in \{0, 1, 2, 3\}$ are $\{\frac{7}{64}, \frac{17}{96}, \frac{13}{48}, \frac{3}{8}\}$ (symmetric across all $8$ effort subsets) with expected audit count $\E_K[d(\bar{\Tcal})] = \frac{7}{4}$ and required cap $B_{\mathrm{req}} = \frac{192}{17} \le 12$. Scaling by $\alpha \coloneqq B_{\mathrm{req}} / 12 = \frac{16}{17}$ defines the adaptive tree $\Tcal^*$ mixing $\mathrm{leaf}(0)$ (weight $\frac{1}{17}$) with $\bar{\Tcal}$ (weight $\frac{16}{51}$ per rotation), which has normalized expected payments $\{\frac{7}{68}, \frac{1}{6}, \frac{13}{51}, \frac{6}{17}\}$ ($\E_K[\Tcal^*] = \frac{72}{17}$) and $\E_K[d(\Tcal^*)] = \frac{28}{17}$; at $v = \frac{12}{5}$ ($\lambda = \frac{1}{5} < \frac{5}{22} = \lambda_{\mathrm{crit}}$), $D_K(\Tcal^*) = \frac{336}{85}$ and $C_{\mathrm{tot}}(\Tcal^*) = \frac{72}{17} + \frac{336}{85} = \frac{696}{85} < \frac{42}{5} = C_{k=1}$.
+\end{proof}
+
+\begin{remark}[Lean-vs-prose boundaries for Theorem~\ref{thm:main2}]\label{rem:thm2-boundaries}
+(i) \emph{Tighter AoN batch-size scaling:} Theorem~\ref{thm:main2}(c)(v) proves the $m$-independent cap $K_0(P, \lambda) = O(1/\lambda)$ directly on the exact-$k$ AoN cost formula in Lean~4. As an elementary prose corollary, since $p^k - q^k \le p^k$ ($0 < p < 1$), any AoN batch of size $k$ satisfying $\frac{p^k + \lambda k}{p^k - q^k} \le \frac{p + \lambda}{p - q}$ obeys $\lambda k p^{-k} \le \frac{p + \lambda}{p - q}$, forcing $k = O_{p, q}(\log(1/\lambda))$ as $\lambda \to 0^+$ (and linking back to arbitrary exact-$k$ AoN contracts via Theorem~\ref{thm:main1}(b) and~\ref{thm:main2}(b)).
+(ii) \emph{Finite-$k$ boundary at $p = 1$ and domain $B \ge \frac{mc}{p - q}$:} The finite-$k$ algebraic Russo--Abel/TV inequality~\eqref{eq:russo-tv} itself also holds at $p = 1$ (where $b^*(k - 1, 1) = 1$); the guard $p < 1$ in \id{Statement.lean:578} reflects the asymptotic $O(1/\sqrt{k})$ scaling regime. In Theorem~\ref{thm:main2}(c), $B \ge \frac{mc}{p - q}$ is the exact necessary and sufficient feasibility threshold for $k = 1$ comparison (Proposition~\ref{prop:foundation}(d)), while the Regime~I Bellman lower bound holds for every $B > 0$.
+(iii) \emph{Contextual link to~\cite[Theorem~5.1]{sgptt2026}:} Under unbounded transfers ($B = \infty$) and $v > 0$, scaling spot-audit probabilities $\alpha_i = \frac{c_i}{B(p_i - q_i)} \to 0^+$ drives $D_K \to 0$ without attaining the infimum; Theorem~\ref{thm:main2}(a) restores Stackelberg equilibrium existence for every finite $B$ without imposing the payment-monotonicity (\textup{CoNI}) restriction of~\cite{sgptt2026}.
+\end{remark}
+
+\section{Hypergeometric--Binomial \texorpdfstring{$\mathrm{TP}_2$}{TP2} and 2-Constraint Reduction}\label{sec:main3}
+
+For $m \ge 1$, $1 \le k \le m$, $0 \le \ell \le m$, and $0 \le q \le p \le 1$, let $P^{(m, k)}_\ell(s)$ denote the success-count PMF when auditing a uniformly random $k$-subset of $m$ identical tasks of which $\ell$ receive effort ($p$) and $m - \ell$ shirk ($q$):
+\[
+  P^{(m, k)}_\ell(s) \coloneqq \frac{1}{\binom{m}{k}} \sum_{j=0}^{k} \binom{\ell}{j}\binom{m - \ell}{k - j}\, (\Bin(j, p) * \Bin(k - j, q))(s),
+  \qquad
+  F^{(m, k)}_s(\ell) \coloneqq \sum_{r=s}^{k} P^{(m, k)}_\ell(r).
+\]
+A non-adaptive contract $C = (\mu, t)$ is a \emph{randomized $k$-audit threshold contract} $(s, \alpha)$ at cap $B$ ($0 \le s \le k$, $\alpha \in [0, 1]$) if $\mu$ is uniform over $\binom{K}{k}$ and $t(A, Y) = B$ for $|Y| > s$, $\alpha B$ for $|Y| = s$, and $0$ for $|Y| < s$.
+
+\begin{theorem}[Main Theorem~3]\label{thm:main3}
+Let $m \ge 1$, $1 \le k \le m$, and let $P = (c, p, q)$ be valid identical parameters ($0 \le q < p \le 1$).
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=*,itemsep=2pt]
+  \item \textup{(Division-free $\mathrm{TP}_2$ and randomized threshold optimality.)} For all $0 \le q \le p \le 1$, $0 \le \ell_1 < \ell_2 \le m$, and $0 \le s_1 < s_2 \le k$,
+  \begin{equation}\label{eq:hb-tp2}
+    P^{(m, k)}_{\ell_1}(s_2)\, P^{(m, k)}_{\ell_2}(s_1) \le P^{(m, k)}_{\ell_1}(s_1)\, P^{(m, k)}_{\ell_2}(s_2).
+  \end{equation}
+  Consequently, for every $B \ge 0$ and every $\Fcal_k$-valid $B$-bounded non-adaptive contract $C$ implementing $K$ (including at $p = 1$), there exist $0 \le s \le k$, $\alpha \in [0, 1]$, and a randomized $k$-audit threshold contract $C'$ at cap $B$ implementing $K$ with $\E_K[C'] \le \E_K[C]$.
+  \item \textup{(Guarded second-difference identity and exact 2-constraint IC reduction.)} For all $0 \le q \le p \le 1$ and $\ell + 2 \le m$: at $k = 1$, $\Delta^2_\ell F^{(m, 1)}_1(\ell) = 0$; and for $2 \le k \le m$ and $1 \le s \le k$,
+  \begin{equation}\label{eq:second-diff}
+  \begin{aligned}
+    &F^{(m, k)}_s(\ell + 2) - 2 F^{(m, k)}_s(\ell + 1) + F^{(m, k)}_s(\ell) \\
+    &\qquad = \frac{k(k - 1)}{m(m - 1)}(p - q)^2 \Bigl(P^{(m - 2, k - 2)}_\ell(s - 2)\ind_{\{s \ge 2\}} - P^{(m - 2, k - 2)}_\ell(s - 1)\ind_{\{s \le k - 1\}}\Bigr).
+  \end{aligned}
+  \end{equation}
+  Consequently, for every $1 \le k \le m$, $B \ge 0$, and randomized $k$-audit threshold contract $C = (s, \alpha)$ at cap $B$, $C$ implements full effort $K$ if and only if it satisfies the two extreme IC constraints $\ell = 0$ (full shirk $S = \emptyset$) and $\ell = m - 1$ (single shirk $S = K \setminus \{i\}$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Proof idea.} We prove $\mathrm{TP}_2$ completely division-free by composing Hypergeometric $\mathrm{TP}_2$ with Binomial-convolution $\mathrm{TP}_2$ via Cauchy--Binet (following Karlin~\cite{karlin1968} in an elementary self-contained form). Selecting the largest threshold $s^*$ with $E \le B F^{(m, k)}_{s^*}(m)$ guarantees $P^{(m,k)}_m(s^*) > 0$ even when $p = 1$, enabling a division-free Neyman--Pearson argument. For~(b), taking two discrete differences in $\ell$ reduces convexity/concavity of $\E_\ell[C]$ to a $3$-term $\mathrm{TP}_2$ sign-crossing property, after which a unimodal tail-sum lemma discharges all interior deviations from $\ell = 0$ and $\ell = m - 1$.
+
+\medskip
+\noindent\textbf{Part (a).} Recall that if kernels $A(x, j), B(j, y)$ on $\{0, \dots, N\}$ are each $\mathrm{TP}_2$ (every $2 \times 2$ minor is nonnegative), then their matrix product $(AB)(x, y) = \sum_{j=0}^N A(x, j) B(j, y)$ is $\mathrm{TP}_2$ by the Cauchy--Binet identity
+\begin{align*}
+  &\det\begin{pmatrix} (AB)(x_1, y_1) & (AB)(x_1, y_2) \\ (AB)(x_2, y_1) & (AB)(x_2, y_2) \end{pmatrix} \\
+  &\qquad = \sum_{0 \le j_1 < j_2 \le N}
+    \det\begin{pmatrix} A(x_1, j_1) & A(x_1, j_2) \\ A(x_2, j_1) & A(x_2, j_2) \end{pmatrix}
+    \det\begin{pmatrix} B(j_1, y_1) & B(j_1, y_2) \\ B(j_2, y_1) & B(j_2, y_2) \end{pmatrix} \ge 0.
+\end{align*}
+For the Hypergeometric kernel $H(\ell, j) = \binom{\ell}{j}\binom{m - \ell}{k - j}$, falling-factorial monotonicity $a^{\underline{c}}$ shows $(a, b) \mapsto \binom{a}{b}$ is $\mathrm{TP}_2$ (checking the $b_2 > a_1$ corner directly), and reversing both indices shows $(m - \ell, k - j) \mapsto \binom{m - \ell}{k - j}$ is $\mathrm{TP}_2$; the pointwise product of two nonnegative $\mathrm{TP}_2$ kernels is $\mathrm{TP}_2$.
+
+For the Binomial-convolution kernel $B_k(j, s) = (\Bin(j, p) * \Bin(k - j, q))(s)$, call $f : \N \to \R_{\ge 0}$ \emph{P\'olya frequency of order~$2$} ($\mathrm{PF}_2$) if the shift kernel $(x, s) \mapsto f(s - x)\ind_{\{x \le s\}}$ is $\mathrm{TP}_2$. By Cauchy--Binet on shift kernels, $\mathrm{PF}_2$ is closed under discrete convolution; each single Bernoulli $\mathrm{Bern}(r)$ ($r \in [0, 1]$) is $\mathrm{PF}_2$ by direct case analysis on $x_2 - x_1$ and $s_2 - s_1$; hence $\Bin(n, r)$ is $\mathrm{PF}_2$ by induction on $n$. For $0 \le j_1 \le j_2 \le k$ and $d \coloneqq j_2 - j_1$, write $B_k(j_1, \cdot) = M * \Bin(d, q)$ and $B_k(j_2, \cdot) = M * \Bin(d, p)$ where $M \coloneqq \Bin(j_1, p) * \Bin(k - j_2, q)$ is $\mathrm{PF}_2$. Since the $2$-row kernel $(\Bin(d, q), \Bin(d, p))$ is $\mathrm{TP}_2$ (from $p^{s_2}(1 - p)^{d - s_2} q^{s_1}(1 - q)^{d - s_1} \ge p^{s_1}(1 - p)^{d - s_1} q^{s_2}(1 - q)^{d - s_2}$ using $q(1 - p) \le p(1 - q)$ without division), Cauchy--Binet composition with the $\mathrm{PF}_2$ shift kernel of $M$ proves $B_k(j, s)$ is $\mathrm{TP}_2$. Composing $H$ and $B_k$ via Cauchy--Binet and dividing by $\binom{m}{k}^2 > 0$ yields~\eqref{eq:hb-tp2}.
+
+For threshold optimality, let $C = (\mu, t)$ be $\Fcal_k$-valid, $B$-bounded, and full-effort IC, with $E \coloneqq \E_K[C] \in (0, B]$ (since $E \ge mc > 0$). Pad each $A \in \Fcal_k$ to an arbitrary $k$-superset $A' \supseteq A$ (marginalizing dummy tasks leaves $\Prb_S$ unchanged), define $u(r) \coloneqq \sum_{A \in \Fcal_k} \mu(A) \binom{k}{r}^{-1} \sum_{Y' \subseteq A', |Y'| = r} t(A, Y' \cap A) \in [0, B]$, and average $\E_S[C]$ over all $S \in \binom{K}{\ell}$:
+\[
+  \binom{m}{\ell}^{-1} \sum_{|S| = \ell} \E_S[C] = \sum_{r=0}^{k} P^{(m, k)}_\ell(r)\, u(r)
+  \qquad (0 \le \ell \le m),
+\]
+with $E = \sum_{r=0}^k P^{(m, k)}_m(r)\, u(r)$ at $\ell = m$. Since $F^{(m, k)}_0(m) = 1$, $E \le B$, and $F^{(m, k)}_{k+1}(m) = 0 < E$, let $s^* \coloneqq \max\{s \le k : E \le B F^{(m, k)}_s(m)\}$. Then $B F^{(m, k)}_{s^* + 1}(m) < E \le B F^{(m, k)}_{s^*}(m)$, forcing $P^{(m, k)}_m(s^*) = F^{(m, k)}_{s^*}(m) - F^{(m, k)}_{s^* + 1}(m) > 0$ \emph{even when $p = 1$}. Set $\alpha \coloneqq \frac{E - B F^{(m, k)}_{s^* + 1}(m)}{B P^{(m, k)}_m(s^*)} \in [0, 1]$, and let $C'$ be the randomized threshold contract $(s^*, \alpha)$ with schedule $v(r) \in \{0, \alpha B, B\}$. By construction $\E_K[C'] = E$, so $\sum_{r=0}^k P^{(m, k)}_m(r)(v(r) - u(r)) = 0$. Multiplying $\E_\ell[C'] - \sum_r P^{(m, k)}_\ell(r) u(r)$ by $P^{(m, k)}_m(s^*) > 0$ and subtracting $P^{(m, k)}_\ell(s^*) \cdot 0$ gives
+\begin{align*}
+  &P^{(m, k)}_m(s^*) \sum_{r=0}^k P^{(m, k)}_\ell(r)\bigl(v(r) - u(r)\bigr) \\
+  &\qquad = \sum_{r=0}^k \Bigl(P^{(m, k)}_m(s^*) P^{(m, k)}_\ell(r) - P^{(m, k)}_\ell(s^*) P^{(m, k)}_m(r)\Bigr)\bigl(v(r) - u(r)\bigr) \le 0,
+\end{align*}
+because for $r < s^*$ the determinant is $\ge 0$ by~\eqref{eq:hb-tp2} while $v(r) - u(r) = -u(r) \le 0$, for $r = s^*$ the determinant is $0$, and for $r > s^*$ the determinant is $\le 0$ while $v(r) - u(r) = B - u(r) \ge 0$. Hence $\E_S[C'] \le \binom{m}{\ell}^{-1}\sum_{|S'| = \ell} \E_{S'}[C] \le E - (m - \ell)c$, proving $C'$ is full-effort IC with $\E_K[C'] = E$.
+
+\medskip
+\noindent\textbf{Part (b).} For $1 \le k \le m$, $1 \le s \le k$, and $\ell + 1 \le m$, pairing $\ell$ effort tasks against $\ell + 1$ effort tasks changes the Hypergeometric weight by one flipped task: algebraically, the tail convolution step $\sum_{r \ge s} (\Bin(j + 1, p) * \Bin(r', q))(r) - \sum_{r \ge s} (\Bin(j, p) * \Bin(r' + 1, q))(r) = (p - q) (\Bin(j, p) * \Bin(r', q))(s - 1)$ yields the exact first-difference identity
+\[
+  F^{(m, k)}_s(\ell + 1) - F^{(m, k)}_s(\ell) = \frac{k}{m}(p - q)\, P^{(m - 1, k - 1)}_\ell(s - 1).
+\]
+At $k = 1$, $P^{(m - 1, 0)}_\ell(0) \equiv 1$, so $\Delta^2_\ell F^{(m, 1)}_1(\ell) = 0$. For $2 \le k \le m$, writing $P^{(m - 1, k - 1)}_\ell(s - 1) = F^{(m - 1, k - 1)}_{s - 1}(\ell) - F^{(m - 1, k - 1)}_s(\ell)$ and applying the first-difference identity a second time gives~\eqref{eq:second-diff}.
+
+Now let $C = (s, \alpha)$ be a randomized $k$-audit threshold contract at cap $B \ge 0$ (noting that \id{C.Valid} in \id{Statement.lean:669} is an unused hypothesis in \id{two\_constraint\_reduction\_3b} because $\mu(A) = 0$ for $|A| < k$, while \id{IsThresholdContract} and $B \ge 0$ already ensure $t \ge 0$ on all support sets $|A| = k$, so setting $t = 0$ off-support yields \id{C.Valid}). Its expected payment $g(\ell) \coloneqq B\bigl(\alpha F^{(m, k)}_s(\ell) + (1 - \alpha) F^{(m, k)}_{s + 1}(\ell)\bigr)$ satisfies: if $k = 1$, $\Delta^2_\ell g \equiv 0$; if $k \ge 2$, setting $c_0 \coloneqq B \frac{k(k - 1)}{m(m - 1)}(p - q)^2 \ge 0$ and $Q(\ell, j) \coloneqq P^{(m - 2, k - 2)}_\ell(j) \ge 0$ (which is $\mathrm{TP}_2$ by~(a)), the boundary cases $s = 0$ ($\Delta^2 g \le 0$) and $s = k$ ($\Delta^2 g \ge 0$) have constant sign, while for $1 \le s \le k - 1$,
+\[
+  \Delta^2_\ell g(\ell) = c_0\Bigl(\alpha Q(\ell, s - 2)\ind_{\{s \ge 2\}} + (1 - 2\alpha) Q(\ell, s - 1) - (1 - \alpha) Q(\ell, s)\Bigr).
+\]
+Use the division-free $\mathrm{TP}_2$ sign-crossing lemma: for any $A_1, B_1, A_2, B_2 \ge 0$, if $B_1 A_2 \le A_1 B_2$ and $A_1 - B_1 < 0$, then $A_2 - B_2 \le 0$ (otherwise $A_2 > B_2 \ge 0$ implies $A_1 B_2 \le A_1 A_2 < B_1 A_2$, contradiction). Splitting on whether $1 - 2\alpha \ge 0$ (grouping the middle term into $A$) or $1 - 2\alpha < 0$ (grouping $(2\alpha - 1) Q(\ell, s - 1)$ into $B$), every cross-product satisfies $B_1 A_2 \le A_1 B_2$ by $\mathrm{TP}_2$ of $Q$ (since $s - 2 < s - 1 < s$). Hence $\Delta^2_\ell g$ never changes sign from negative to positive: $x(r) \coloneqq g(r + 1) - g(r) - c$ has no strict decrease followed by a strict increase on $\{0, \dots, m - 1\}$. Finally, suppose $\sum_{r=0}^{m-1} x(r) = g(m) - g(0) - mc \ge 0$ (full shirk) and $x(m - 1) = g(m) - g(m - 1) - c \ge 0$ (single shirk). For any $\ell \le m$, if some $r_0 \in [\ell, m - 1]$ has $x(r_0) < 0$, then no step $i < r_0$ can satisfy $x(i + 1) < x(i)$ (else unimodality would force $x(m - 1) \le x(r_0) < 0$, contradiction); thus $x(r) \le x(r_0) < 0$ for all $r < \ell$, so $\sum_{r=0}^{\ell-1} x(r) \le 0$ and $\sum_{r=\ell}^{m-1} x(r) = \sum_{r=0}^{m-1} x(r) - \sum_{r=0}^{\ell-1} x(r) \ge 0$, proving full-effort IC for every $S \subseteq K$.
+\end{proof}
+
+\section{Computational Complexity Dichotomy for Heterogeneous \texorpdfstring{$\MinPay$}{MinPay}}\label{sec:main4}
+
+Define the IC slack on shirk set $T = K \setminus S$ for LP weights $w \in \R_{\ge 0}^{\Fcal}$ by
+\[
+  g_w(T) \coloneqq \sum_{A \in \Fcal} w_A\Bigl(1 - \prod_{i \in A \cap T} \rho_i\Bigr) - \sum_{i \in T} c_i.
+\]
+For $k = 2$, define vertex weights $d_i \coloneqq w_{\{i\}}(1 - \rho_i) + \sum_{j \ne i} \frac{1}{2} w_{\{i, j\}}(1 - \rho_i)(1 + \rho_j) - c_i$, symmetric edge capacities $e_{ij} \coloneqq \frac{1}{2} w_{\{i, j\}}(1 - \rho_i)(1 - \rho_j)$ ($i \ne j$; $e_{ii} = 0$), and $s$--$t$ cut capacity
+\[
+  \CapCut(\{s\} \cup T) \coloneqq \sum_{i \in K \setminus T} \max(-d_i, 0) + \sum_{i \in T} \max(d_i, 0) + \sum_{i \in T} \sum_{j \in K \setminus T} e_{ij}.
+\]
+
+\begin{theorem}[Main Theorem~4]\label{thm:main4}
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=*,itemsep=2pt]
+  \item \textup{(Submodularity, exact $k = 2$ $s$--$t$ Min-Cut, $k = 1$ closed form, and $m = 5, k = 2$ prefix failure.)}
+  \begin{enumerate}[label=\textup{(\roman*)},leftmargin=*,itemsep=1pt]
+    \item For every valid $I$, downward-closed $\Fcal$, and $w \ge 0$, $g_w$ is submodular on $2^K$: $g_w(T_1 \cup T_2) + g_w(T_1 \cap T_2) \le g_w(T_1) + g_w(T_2)$ for all $T_1, T_2 \subseteq K$.
+    \item For every valid $I$ and $w \ge 0$, $e_{ij} \ge 0$ for all $i, j \in K$, and for every $T \subseteq K$,
+    \begin{equation}\label{eq:mincut}
+      \CapCut(\{s\} \cup T) = g_w(T) + \sum_{i \in K} \max(-d_i, 0).
+    \end{equation}
+    \item At $k = 1$, $\OPT_{\MinPay}(\Fcal_1) = \sum_{i \in K} \frac{c_i}{1 - \rho_i}$.
+    \item On the valid $m = 5$ instance $c = (1, 1, 2, 1, 4)$, $p \equiv 1$, $q = \rho = (\frac{1}{4}, \frac{1}{2}, \frac{1}{4}, \frac{3}{4}, \frac{1}{2})$, stand-alone payments $u = (\frac{4}{3}, 2, \frac{8}{3}, 4, 8)$ are strictly increasing; the $3$-pair solution $w_{\mathrm{pref}}(\{0, 2\}) = \frac{4}{15}, w_{\mathrm{pref}}(\{0, 4\}) = \frac{38}{15}, w_{\mathrm{pref}}(\{2, 4\}) = \frac{112}{15}$ satisfies all $10$ prefix and suffix IC constraints with total payment $\frac{154}{15}$, whereas the true $\Fcal_2$-optimum over all adaptive trees equals $\frac{34}{3} = \frac{170}{15} > \frac{154}{15}$.
+  \end{enumerate}
+  \item \textup{(Exact \textsc{Partition} NP-hardness equivalence under heterogeneous verification costs.)}
+  For every integer $n$, positive integers $a_0, \dots, a_{n-1} \ge 1$, and $H \ge 2$ with $\sum_{i=0}^{n-1} a_i = 2H$, set $\epsilon \coloneqq \frac{1}{4 H^3}$ and define the valid $n$-task instance $I_{a, H}$ by $c_i = \epsilon a_i$, $p_i = 1$, $q_i = 1 - \epsilon a_i$, and budget family $\Fcal_H = \{A : \sum_{i \in A} a_i \le H\}$. Then
+  \begin{equation}\label{eq:partition-iff}
+    \bigl(\exists U \subseteq K,\; \sum_{i \in U} a_i = H\bigr)
+    \;\Longleftrightarrow\;
+    \exists \Tcal \text{ valid on }\Fcal_H,\; \mathrm{NonnegPay}(\Tcal),\; \mathrm{IC}(\Tcal),\; \E_K[\Tcal] \le \frac{16 H^2}{8 H^2 - 1}.
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Proof idea.} Supermodularity of $T \mapsto \prod_{i \in A \cap T} \rho_i$ follows in one line from $0 \le \rho_i \le 1$, directly yielding submodularity of $g_w$ and the exact quadratic cut identity~\eqref{eq:mincut} (cf.~\cite{pr1975}). At $m = 5, k = 2$, a $3$-term Farkas dual over all $16$ subsets in $\Fcal_2$ certifies $\frac{34}{3}$. For~(b), $\epsilon = \frac{1}{4 H^3}$ matches Bonferroni's quadratic upper bound on YES instances against Weierstrass's linear lower bound on NO instances.
+
+\medskip
+\noindent\textbf{Part (a).} For~(i), let $A, T_1, T_2 \subseteq K$, and set $P_0 \coloneqq \prod_{i \in A \cap T_1 \cap T_2} \rho_i \in [0, 1]$, $P_1 \coloneqq \prod_{i \in (A \cap T_1) \setminus T_2} \rho_i \in [0, 1]$, and $P_2 \coloneqq \prod_{i \in (A \cap T_2) \setminus T_1} \rho_i \in [0, 1]$. Then
+\[
+  \prod_{i \in A \cap (T_1 \cup T_2)} \rho_i + \prod_{i \in A \cap (T_1 \cap T_2)} \rho_i - \prod_{i \in A \cap T_1} \rho_i - \prod_{i \in A \cap T_2} \rho_i
+  = P_0 (1 - P_1)(1 - P_2) \ge 0.
+\]
+Multiplying by $-w_A \le 0$, summing over $A \in \Fcal$, and adding the modular term $-\sum_{i \in T} c_i$ proves $g_w$ is submodular.
+
+For~(ii), $e_{ij} = \frac{1}{2} w_{\{i, j\}}(1 - \rho_i)(1 - \rho_j) \ge 0$ since $w \ge 0$ and $\rho_i \in [0, 1)$. Using $\max(x, 0) - \max(-x, 0) = x$ for every $x \in \R$, the vertex terms in $\CapCut(\{s\} \cup T)$ rewrite as $\sum_{i \in K} \max(-d_i, 0) + \sum_{i \in T} d_i$. Expanding $\Fcal_2$ into $\emptyset$, singletons $\{i\}$, and unordered pairs $\{i, j\}$, each pair $\{i, j\}$ contributes $0$ if $i, j \notin T$, $w_{\{i,j\}}(1 - \rho_i)$ if $i \in T, j \notin T$, $w_{\{i,j\}}(1 - \rho_j)$ if $i \notin T, j \in T$, and $w_{\{i,j\}}(1 - \rho_i \rho_j)$ if $i, j \in T$. Checking each of the four membership cases against the linear-plus-cut expansion
+\[
+  \frac{1}{2}(1 - \rho_i)(1 + \rho_j)\ind_{\{i \in T\}} + \frac{1}{2}(1 - \rho_j)(1 + \rho_i)\ind_{\{j \in T\}} + \frac{1}{2}(1 - \rho_i)(1 - \rho_j)\ind_{\{\ind_{i \in T} \ne \ind_{j \in T}\}}
+\]
+gives exact identity on all four cases: $0$, $1 - \rho_i$, $1 - \rho_j$, and $\frac{1}{2}\bigl((1 - \rho_i)(1 + \rho_j) + (1 - \rho_j)(1 + \rho_i)\bigr) = 1 - \rho_i \rho_j$. Summing over singletons and pairs establishes~\eqref{eq:mincut}.
+
+Part~(iii) follows immediately from Theorem~\ref{thm:main1}(b)(ii) at $k = 1$ together with $w_{\{i\}} = \frac{c_i}{1 - \rho_i}$.
+
+For~(iv), direct arithmetic confirms $u = (\frac{4}{3}, 2, \frac{8}{3}, 4, 8)$ is strictly increasing and $\sum w_{\mathrm{pref}} = \frac{4 + 38 + 112}{15} = \frac{154}{15}$. Evaluating $g_{w_{\mathrm{pref}}}(K \setminus S)$ on all $10$ distinct prefix and suffix subsets $S \subseteq \{0, 1, 2, 3, 4\}$ yields nonnegative slacks (while the non-prefix effort set $S = \{0, 1, 2, 4\}$ has slack $-1 < 0$). For the true optimum $\frac{34}{3}$: on the dual side, set $y_\emptyset = \frac{8}{9}$, $y_{\{0, 2\}} = \frac{4}{9}$, and $y_{\{0, 1, 2, 4\}} = \frac{2}{3}$; the dual objective is $\frac{8}{9}\cdot 9 + \frac{4}{9}\cdot 6 + \frac{2}{3}\cdot 1 = \frac{34}{3}$, and checking all $16$ subsets $A \in \Fcal_2$ confirms $\sum_S y_S(1 - \prod_{i \in A \setminus S} \rho_i) \le 1$ (exact equality $1$ on $9$ of the $10$ pairs, $\frac{5}{6}$ on $\{0, 2\}$, and $\le 1$ on $\emptyset$ and all $5$ singletons), certifying $\E_K[\Tcal] \ge \frac{34}{3}$ by Theorem~\ref{thm:main1}(a). On the primal side, the $4$-pair solution $w(\{0, 1\}) = 2$, $w(\{0, 3\}) = \frac{4}{9}$, $w(\{2, 4\}) = \frac{16}{3}$, $w(\{3, 4\}) = \frac{32}{9}$ sums to $\frac{34}{3}$ and satisfies all $31$ nonempty shirk constraints.
+
+\medskip
+\noindent\textbf{Part (b).} First verify $I_{a, H}$ is valid: since $H \ge 2$ and $1 \le a_i \le 2H$, $\epsilon a_i \le \frac{2H}{4 H^3} = \frac{1}{2 H^2} \le \frac{1}{8} < 1$, so $q_i = \rho_i = 1 - \epsilon a_i \in (0, 1)$ and $c_i = \epsilon a_i > 0$. Recall two standard elementary product bounds for finite $W$ and $x_i \in [0, 1]$ (both proved by induction on $|W|$):
+\begin{equation}\label{eq:weierstrass-bonf}
+  1 - \sum_{i \in W} x_i
+  \;\le\; \prod_{i \in W} (1 - x_i)
+  \;\le\; 1 - \sum_{i \in W} x_i + \frac{1}{2}\Bigl(\sum_{i \in W} x_i\Bigr)^2.
+\end{equation}
+(For the upper bound at step $i \notin W'$, writing $s = \sum_{j \in W'} x_j \ge 0$, $(1 - x_i)(1 - s + \frac{1}{2} s^2) = 1 - (s + x_i) + \frac{1}{2}(s + x_i)^2 - \frac{1}{2} x_i^2 - \frac{1}{2} x_i s^2 \le 1 - (s + x_i) + \frac{1}{2}(s + x_i)^2$ using $x_i \ge 0$; the lower bound uses $1 - x_i \ge 0$.) Let $\tau \coloneqq \frac{16 H^2}{8 H^2 - 1}$.
+
+\emph{($\Rightarrow$) YES direction.} Suppose $U \subseteq K$ satisfies $\sum_{i \in U} a_i = H$, and set $V \coloneqq K \setminus U$, so $\sum_{i \in V} a_i = H$ and $U, V \in \Fcal_H$ are disjoint and distinct ($H \ge 2$). Define $w_U = w_V = \tau / 2$ ($0$ elsewhere), so $\sum w_A = \tau$. For any $S \subseteq K$, partition $K \setminus S$ into $T_1 = U \setminus S$ and $T_2 = V \setminus S$. For each $W \in \{T_1, T_2\}$, let $s_W \coloneqq \sum_{i \in W} a_i \le H$. Applying the right inequality of~\eqref{eq:weierstrass-bonf} with $x_i = \epsilon a_i \in [0, 1]$ gives
+\[
+  1 - \prod_{i \in W} \rho_i \ge \epsilon s_W \Bigl(1 - \frac{\epsilon s_W}{2}\Bigr)
+  \ge \epsilon s_W \Bigl(1 - \frac{\epsilon H}{2}\Bigr)
+  = \epsilon s_W \Bigl(1 - \frac{1}{8 H^2}\Bigr)
+  = \frac{2}{\tau} \sum_{i \in W} c_i.
+\]
+Multiplying by $\tau / 2$ and summing over $W \in \{T_1, T_2\}$ yields $\sum_{A \in \Fcal_H} w_A (1 - \prod_{i \in A \setminus S} \rho_i) \ge c(K) - c(S)$. By Theorem~\ref{thm:main1}(a) and Proposition~\ref{prop:foundation}(b), $w$ lifts to an $\Fcal_H$-valid nonnegative adaptive tree implementing $K$ with $\E_K[\Tcal] = \tau$.
+
+\emph{($\Leftarrow$) NO direction.} Suppose $\neg \mathrm{HasPartition}(a, H)$ and $\Tcal$ is any $\Fcal_H$-valid nonnegative tree implementing $K$. Every $A \in \Fcal_H$ satisfies $\sum_{i \in A} a_i \le H$ and $\ne H$, hence $\sum_{i \in A} a_i \le H - 1$ (as $a_i \in \N$). By the left inequality of~\eqref{eq:weierstrass-bonf}, $1 - \prod_{i \in A} \rho_i \le \epsilon \sum_{i \in A} a_i \le \epsilon(H - 1)$ for every $A \in \Fcal_H$. Applying Theorem~\ref{thm:main1}(a) at $S = \emptyset$ yields $2H\epsilon = c(K) \le \epsilon(H - 1) \E_K[\Tcal]$, so
+\[
+  \E_K[\Tcal] \ge \frac{2H}{H - 1} > \frac{16 H^2}{8 H^2 - 1} = \tau,
+\]
+where the strict inequality holds for all $H \ge 2$ because $2H(8H^2 - 1) - 16H^2(H - 1) = 2H(8H - 1) > 0$.
+\end{proof}
+
+\begin{corollary}[Algorithmic complexity consequences in prose]\label{cor:complexity-prose}
+Combining Theorem~\ref{thm:main4} with standard combinatorial optimization~\cite{gls1981,schrijver2000,iff2001,karp1972} yields:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=*,itemsep=1pt]
+  \item For uniform capacity $\Fcal_k$ with fixed $k$, $\mathrm{LP}_{\MinPay}(\Fcal_k)$ has $O(m^k)$ variables and exact polynomial-time separation via submodular function minimization on $g_w$ (and a single $s$--$t$ minimum cut at $k = 2$), hence is solvable in polynomial time (\textup{XP} in $k$) via the ellipsoid method.
+  \item Because the denominators $4 H^3$ and $8 H^2 - 1$ in~\eqref{eq:partition-iff} have $O(\log H)$ bit-length, deciding $\OPT_{\MinPay}(\Fcal_V) \le \tau$ under heterogeneous integer audit costs is weakly NP-hard via polynomial-time Turing reduction from \textup{\textsc{Partition}}.
+\end{enumerate}
+\end{corollary}
+
+\section{Formal Verification, Transparency Boundaries, and Open Problems}\label{sec:verification}
+
+\subsection{Lean~4.36.0 architecture and multi-tier fail-closed audit}\label{subsec:lean-audit}
+
+The standalone Lean library compiles under \texttt{leanprover/lean4:v4.36.0} against pinned prebuilt Mathlib4 \texttt{v4.36.0} (\id{fc4f59e577feb1a4956671bc04ac18aaaf8cd842}) with \emph{zero} \id{sorry}, \emph{zero} custom \id{axiom}, \emph{zero} \id{native\_decide}, \emph{zero} \id{maxHeartbeats} overrides, and \emph{zero} non-module-system warnings: $12$ acyclic declaration modules totaling $12,017$ lines and $635,307$ bytes (max $1,886$ lines/module, \id{TP2.lean}), plus the $22$-line ($786$-byte) zero-declaration thin root barrel \id{AuditedMultitask.lean} ($12,039$ lines / $636,093$ bytes across $13$ exported \id{.lean} files; $257$ source theorems, $267$ non-internal kernel theorems, $447$ non-internal declarations, $949$ internal compiler-auxiliary theorems, and $1,570$ total kernel declarations). Every top-level specification is isolated in the proof-free file \id{AuditedMultitask/Statement.lean} ($789$ lines, $9$ explicit \id{Mathlib.*} imports, $0$ user theorems) and mapped in \id{REVIEW\_GUIDE.md}. Five concrete rational/integer non-vacuity witnesses (\id{NV1}--\id{NV5} in \id{NonVacuitySpec}) verify non-emptiness of every model object and strict separation in every headline theorem.
+
+The fail-closed audit script \id{scripts/check\_axioms.lean} enforces:
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+  \item \textbf{Compile-time specification locks:} definitional equality between \id{auditedMultitask\allowbreak MasterSpec} (plus all six sub-specification theorems in \id{AuditedMultitask/\allowbreak Master.lean}) and the top-level \id{: Prop} specifications in \id{AuditedMultitask/\allowbreak Statement.lean}.
+  \item \textbf{Tier~0 (\id{Statement} \id{.olean} isolation):} reloads \id{AuditedMultitask.Statement} independently via \id{Lean.importModules} (\id{trustLevel := 0, loadExts := false}), confirming that all $11$ direct header imports ($9$ explicit \id{Mathlib.*} plus $2$ implicit \id{Init}) begin with \id{Init}/\id{Std}/\id{Mathlib}, zero other \id{AuditedMultitask.*} modules appear transitively ($3,791$ external/toolchain modules), and zero non-internal user theorems or custom axioms exist among its $203$ kernel declarations ($131$ non-internal, $27$ compiler-auxiliary theorems filtered by \id{isCompilerAuxName}).
+  \item \textbf{Tier~1a (37 defs) \& Tier~1b (6 defs):} confirms computability (\id{isNoncomputable = false}) and safety (\id{isUnsafe = false}) across $43$ exported definitions. Six value-returning definitions (\id{detBinTreeZeroEquiv}, \id{detBinTreeSuccEquiv}, \id{partYes3}, \id{partNo3}, \id{partYes4}, \id{partNo4}) are strictly free of \id{Classical.choice} inside \id{[propext, Quot.sound]} ($5$ with empty axiom list \id{[]}); $37$ definitions use standard \id{[propext, Classical.choice, Quot.sound]} via erased Mathlib \id{Real}/\id{Finset} proof fields.
+  \item \textbf{Tier~2 (75 theorems):} verifies \id{Lean.collectAxioms} $\subseteq$ \{\id{propext}, \id{Classical.\allowbreak choice}, \id{Quot.\allowbreak sound}\} and \id{isUnsafe = false} across all $11$ proof modules.
+  \item \textbf{Tier~3 (source guard):} strips comments, strings, raw strings, and char literals across all $13$ exported \id{.lean} files and rejects \id{unsafe}, \id{implemented\_by}, \id{csimp}, and attribute \id{implemented\_by}/\id{extern}/\id{csimp}, complemented by \id{scripts/specification\_checks.lean} and sequential \id{lake env leanchecker -v} replay across all $12$ declaration modules in CI.
+\end{itemize}
+
+\subsection{Strict Lean-vs-prose and transparency boundaries}\label{subsec:boundaries}
+
+Table~\ref{tab:boundaries} explicitly records every boundary between machine-checked Lean~4 theorems and prose corollaries or contextual remarks.
+
+\begin{table}[t]
+\centering
+\caption{Strict boundaries between Lean~4.36.0 kernel theorems and prose corollaries or context.}
+\label{tab:boundaries}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.24\textwidth}>{\raggedright\arraybackslash}p{0.38\textwidth}>{\raggedright\arraybackslash}p{0.32\textwidth}@{}}
+\toprule
+Aspect & Checked in Lean~4.36.0 kernel & Prose boundary (\id{Main.tex}) \\
+\midrule
+AoN batch cap $K_0(P, \lambda)$ (Thm.~\ref{thm:main2}(c)(v)) & Proves $\exists K_0(P, \lambda)$ ($\max(1, \lfloor\frac{p+\lambda}{\lambda(p-q)}\rfloor + 1)$) on exact-$k$ AoN cost formula (\id{PhaseMain.lean:1127}) & Tighter $O_{p,q}(\log(1/\lambda))$ scaling and contract-level link via~(1b)+(2b) are prose corollaries (Remark~\ref{rem:thm2-boundaries}(i)) \\
+\addlinespace[2pt]
+$p < 1$ in~(2b) \& \id{C.Valid} in~(3b-ii) & Guards present in \id{Statement.lean:578,669} & Finite-$k$ Russo--Abel/TV also holds at $p = 1$; \id{C.Valid} in~(3b-ii) is unused in the proof ($\mu = 0$ off $|A|=k$; setting $t=0$ off-support yields \id{C.Valid}) \\
+\addlinespace[2pt]
+Fixed-$k$ XP, TM reduction, \& CoMI context & \id{icSlack\_submodular}, \id{stCutCap\_eq\_icSlack}, \id{partition\_iff\_\allowbreak minPay\_4b}, \id{finite\_budget\_\allowbreak equilibrium\_\allowbreak attainment} & Ellipsoid+SFM XP runtime, $O(\log H)$-bit TM reduction (Corollary~\ref{cor:complexity-prose}), and~\cite[Thm.~5.1]{sgptt2026} CoMI context (Remark~\ref{rem:thm2-boundaries}(iii)) \\
+\addlinespace[2pt]
+Spot-audit domain $B \ge \frac{mc}{p - q}$ & Hypothesis of \id{MainTheorem2Spec (2c)} & Exact $k = 1$ feasibility threshold (\id{FoundationSpec F4}); Regime~I Bellman bound holds $\forall B > 0$ \\
+\addlinespace[2pt]
+Finite-branching \id{AuditTree} vs.\ Borel measures & Finite-branching \id{WType} trees with static path distinctness $i \notin \mathrm{visited}$ & Carath\'eodory extends bounds to arbitrary Borel probability measures over finite-depth policies (Remark~\ref{rem:wtype-borel}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Standalone Python verifier and exploratory solver disclosure}\label{subsec:python-verify}
+
+The standalone verification suite \id{verify/\allowbreak verify\_\allowbreak audited\_\allowbreak multitask.py} (\id{verify/\allowbreak test\_\allowbreak verify.py}, $7$~tests, $< 1\,\mathrm{s}$) uses solely the Python~3.10+ standard library (exact \id{fractions.\allowbreak Fraction} and arbitrary-precision integer arithmetic, $\text{max\_abs\_error} = 0$, checking exact checksums and acyclic DAG across all $13$ exported \id{.lean} files, all four main theorems, all $18$ base pairs $r \in \{2, 3, 4, 5\}, 0 \le s \le r$ (including the $10$ interior barycentric $\Psi_{r, s}$ polynomials), $> 1{,}000$ Hypergeometric--Binomial $\mathrm{TP}_2$ minors, all $32$ subsets of the $k = 2$ Min-Cut identity, all $16$ subsets of the $m = 5$ Farkas dual, and all five \id{NonVacuity} witnesses). During preliminary hypothesis exploration (not shipped as proof evidence), numerical linear programming (SciPy/NumPy) and symbolic algebra (SymPy) were used solely as heuristic candidate search to discover candidate Farkas duals and Bernstein decompositions prior to exact rational verification; every check in \id{verify/} is 100\% pure-stdlib exact arithmetic, and every mathematical claim in this paper is proved in the Lean~4.36.0 kernel.
+
+\subsection{Open problems preserved}\label{subsec:open}
+
+Four natural questions remain open and are not claimed:
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+  \item \textbf{Uniform-capacity heterogeneous $\MinPay$ when $k = \Theta(m)$:} Whether $\mathrm{LP}_{\MinPay}(\Fcal_k)$ is in \textup{P} or NP-hard when $k = \Theta(m)$ is part of the input (beyond fixed-$k$ \textup{XP} tractability via Corollary~\ref{cor:complexity-prose}(i)).
+  \item \textbf{Exact worst-case $\MinBudget$ adaptivity gap for $k \ge 3$:} Determining $\sup B_{\mathrm{na}} / B_{\mathrm{ad}}$ on $\Fcal_k$ for $k \ge 3$ (Theorem~\ref{thm:main1}(c) establishes $[\frac{3}{2}, 2]$ at $k = 2$ and $\le k$ generally).
+  \item \textbf{Closed-form low-reliability adaptive threshold $\lambda^*_{\mathrm{adapt}}(p, q)$:} Characterizing the exact adaptive anti-bundling boundary for $p + q < 1$ (Wald SPRT-type tree limit vs.\ our unconditional bound $\frac{pq}{p - q}$ and $(1/2, 1/4)$ witness $\frac{5}{22} > \frac{1}{6}$).
+  \item \textbf{Correlated / MMLRP task outcomes under verification bottlenecks $k < m$:} Extending $\mathrm{TP}_2$ threshold structure, adaptivity separations, and phase transitions beyond independent Bernoulli tasks.
+\end{enumerate}
+
+\subsection*{AI-assistance and methodology disclosure}
+
+Proof exploration, exact Python verification coding, Lean~4 formalization, and manuscript drafting were predominantly AI-assisted using Google Antigravity under the author's direction. The human author directed problem selection, model minimalism and canonical-anchor fidelity, soundness constraints, line-by-line auditing of \id{AuditedMultitask/Statement.lean} against~\cite{defk2021,sgptt2026,stt2026}, prior-art attribution and bibliography verification, and explicit preservation of Lean-vs-prose and open-problem boundaries. Every mathematical theorem is independently checked by the Lean~4.36.0 kernel against pinned Mathlib4 \texttt{v4.36.0} without \id{sorry}, custom axioms, or compiler-override hooks.
+
+{\small
+\begin{thebibliography}{99}
+\setlength{\itemsep}{1.5pt}
+\setlength{\parskip}{0pt}
+
+\bibitem{bg2009}
+P.~Bond and A.~Gomes.
+\newblock Multitask principal-agent problems: Optimal contracts, fragility, and effort misallocation.
+\newblock \emph{J.\ Econom.\ Theory}, 144(1):175--211, 2009.
+\newblock \href{https://doi.org/10.1016/j.jet.2008.05.006}{doi:10.1016/j.jet.2008.05.006}.
+
+\bibitem{bs1987}
+K.~C.~Border and J.~Sobel.
+\newblock Samurai accountant: A theory of auditing and plunder.
+\newblock \emph{Rev.\ Econom.\ Stud.}, 54(4):525--540, 1987.
+\newblock \href{https://doi.org/10.2307/2297481}{doi:10.2307/2297481}.
+
+\bibitem{defk2021}
+P.~D\"utting, T.~Ezra, M.~Feldman, and T.~Kesselheim.
+\newblock Combinatorial contracts.
+\newblock In \emph{Proc.\ 62nd IEEE FOCS}, pp.\ 815--826, 2021 (full version \emph{SIAM J.\ Comput.}; \href{https://arxiv.org/abs/2109.14260}{arXiv:2109.14260v2}).
+\newblock \href{https://doi.org/10.1109/FOCS52979.2021.00084}{doi:10.1109/FOCS52979.2021.00084}.
+
+\bibitem{drt2019}
+P.~D\"utting, T.~Roughgarden, and I.~Talgam-Cohen.
+\newblock Simple versus optimal contracts.
+\newblock In \emph{Proc.\ 20th ACM Conf.\ Economics and Computation (EC '19)}, pp.\ 369--387, 2019.
+\newblock \href{https://doi.org/10.1145/3328526.3329591}{doi:10.1145/3328526.3329591}.
+
+\bibitem{dye1986}
+R.~A.~Dye.
+\newblock Optimal monitoring policies in agencies.
+\newblock \emph{RAND J.\ Econ.}, 17(3):339--350, 1986.
+
+\bibitem{fj2024}
+A.~Fallah and M.~I.~Jordan.
+\newblock Three perspectives on contract theory for AI.
+\newblock In \emph{Proc.\ 25th ACM Conf.\ Economics and Computation (EC '24)}, 2024 (\href{https://arxiv.org/abs/2311.02537}{arXiv:2311.02537v1}).
+
+\bibitem{gls1981}
+M.~Gr\"otschel, L.~Lov\'asz, and A.~Schrijver.
+\newblock The ellipsoid method and its consequences in combinatorial optimization.
+\newblock \emph{Combinatorica}, 1(2):169--197, 1981.
+
+\bibitem{iff2001}
+S.~Iwata, L.~Fleischer, and S.~Fujishige.
+\newblock A combinatorial strongly polynomial algorithm for minimizing submodular functions.
+\newblock \emph{J.\ ACM}, 48(4):761--777, 2001.
+
+\bibitem{karlin1968}
+S.~Karlin.
+\newblock \emph{Total Positivity, Vol.\ I}.
+\newblock Stanford University Press, 1968.
+
+\bibitem{karp1972}
+R.~M.~Karp.
+\newblock Reducibility among combinatorial problems.
+\newblock In \emph{Complexity of Computer Computations}, pp.\ 85--103, Plenum Press, 1972.
+
+\bibitem{laux2001}
+C.~Laux.
+\newblock Limited-liability and incentive contracting with multiple projects.
+\newblock \emph{RAND J.\ Econ.}, 32(3):514--526, 2001.
+
+\bibitem{mitten1960}
+L.~G.~Mitten.
+\newblock An analytic solution to the least cost testing sequence problem.
+\newblock \emph{J.\ Ind.\ Eng.}, 11(1):17, 1960.
+
+\bibitem{mp1989}
+D.~Mookherjee and I.~Png.
+\newblock Optimal auditing, insurance, and redistribution.
+\newblock \emph{Quart.\ J.\ Econom.}, 104(2):399--415, 1989.
+\newblock \href{https://doi.org/10.2307/2937855}{doi:10.2307/2937855}.
+
+\bibitem{pr1975}
+J.-C.~Picard and H.~D.~Ratliff.
+\newblock Minimum cuts and related problems.
+\newblock \emph{Networks}, 5(4):357--370, 1975.
+
+\bibitem{sgptt2026}
+E.~Saig, T.~Garbuz, A.~D.~Procaccia, I.~Talgam-Cohen, and J.~Tucker-Foltz.
+\newblock Adaptive contracts for cost-effective AI delegation.
+\newblock In \emph{Proc.\ 43rd Int.\ Conf.\ Machine Learning (ICML 2026)}, 2026 (\href{https://arxiv.org/abs/2603.17212}{arXiv:2603.17212v2}).
+
+\bibitem{stt2026}
+E.~Saig, I.~Talgam-Cohen, and Y.~Tolkowsky.
+\newblock Multitask contracts: Realizing the value of bundling.
+\newblock Preprint, \href{https://arxiv.org/abs/2612.06008}{arXiv:2612.06008v1} [cs.GT], Dec.\ 3, 2026.
+
+\bibitem{schrijver2000}
+A.~Schrijver.
+\newblock A combinatorial algorithm minimizing submodular functions in strongly polynomial time.
+\newblock \emph{J.\ Combin.\ Theory Ser.\ B}, 80(2):346--355, 2000.
+
+\bibitem{sk1975}
+H.~A.~Simon and J.~B.~Kadane.
+\newblock Optimal problem-solving search: All-or-none solutions.
+\newblock \emph{Artificial Intelligence}, 6(3):235--247, 1975.
+
+\bibitem{townsend1979}
+R.~M.~Townsend.
+\newblock Optimal contracts and competitive markets with costly state verification.
+\newblock \emph{J.\ Econom.\ Theory}, 21(2):265--293, 1979.
+\newblock \href{https://doi.org/10.1016/0022-0531(79)90031-0}{doi:10.1016/0022-0531(79)90031-0}.
+
+\end{thebibliography}
+}
+
+\end{document}
