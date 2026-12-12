@@ -13,14 +13,14 @@ public import Mathlib.Order.Interval.Finset.Nat
 /-!
 # Palomar Challenge: Audited Multitask Contracts under Verification Bottlenecks (`AMC-VB`)
 
-Self-contained, Mathlib-only specification of the 11 purely original headline theorems of
+Self-contained, Mathlib-only specification of the 11 selected headline theorems developed in
 *Audited Multitask Contracts under Verification Bottlenecks: Phase Transitions, Adaptivity
 Separations, and Complexity Dichotomies* (Yoon-Jong Lee, 2026; archival release
-`doi:10.5281/zenodo.25028337`), conservatively extending Dütting et al. (`arXiv:2109.14260v2`),
+`doi:10.5281/zenodo.25028337`), extending Dütting et al. (`arXiv:2109.14260v2`),
 Saig et al. (`arXiv:2603.17212v2`), and Saig–Talgam-Cohen–Tolkowsky (`arXiv:2612.06008v1`):
 
-1. **Adaptivity Collapse vs. Finite-`B` Separation, Budget–Verification Uncertainty, Attainment,
-   and Exact 3-Regime Anti-Bundling Phase Transition (8 Declarations):**
+1. **Adaptivity Collapse vs. Finite-`B` Separation, Budget–Verification Uncertainty, Full-Effort
+   Cost Attainment, and 3-Regime Anti-Bundling Phase Bounds (8 Declarations):**
    `mainTheorem1a`, `mainTheorem1c_adaptivity_gap`, `uncertainty_principle`,
    `finite_budget_equilibrium_attainment`, `adaptive_k1_optimal_of_bellman`,
    `regime2_nonAdapt_lower`, `regime2_adaptive_strict_witness`, and
@@ -29,11 +29,13 @@ Saig et al. (`arXiv:2603.17212v2`), and Saig–Talgam-Cohen–Tolkowsky (`arXiv:
    2-Constraint IC Reduction (3 Declarations):**
    `hyperBinomPMF_tp2`, `threshold_optimality_3a`, and `two_constraint_reduction_3b`.
 
-Scope note: This `Challenge.lean` isolates 11 purely original theorems under 300 lines for
-direct human audit. Classical baselines (`FoundationSpec`: `k = m` A3 / Laux 2001 recovery,
-separable optima, Mitten 1960) and companion results (`PoSep = k`, Russo–Abel/TV barriers,
-IC-slack submodularity, `k = 2` Min-Cut, `Partition` NP-hardness, `NV1–NV5`) remain in
-`AuditedMultitask/` outside `comparator.json`.
+Scope & priority note: This `Challenge.lean` isolates 11 selected theorems developed in the
+accompanying work under 300 lines for direct human audit; no exhaustive search of the wider
+literature outside the three cited anchors was performed, so novelty/priority relative to the
+broader literature is unknown. Classical baselines (`FoundationSpec`: `k = m` A3 / Laux 2001
+recovery, separable optima, Mitten 1960) and companion results (`PoSep = k`, Russo–Abel/TV
+barriers, IC-slack submodularity, `k = 2` Min-Cut, `Partition` NP-hardness, `NV1–NV5`) remain
+in `AuditedMultitask/` outside `comparator.json`.
 -/
 
 @[expose] public section
@@ -197,14 +199,14 @@ theorem mainTheorem1c_adaptivity_gap :
         (∀ (B : ℝ) (C : NonAdaptiveContract 3), C.Valid (uniformAuditFamily 3 2) →
           C.BoundedBy (uniformAuditFamily 3 2) B → C.ImplementsFullEffort I → 3 / (2 * (1 + δ)) ≤ B) := by sorry
 
-/-- Universal Budget–Verification Uncertainty Principle over all randomized adaptive trees `T`. -/
+/-- Universal Budget–Verification Uncertainty Principle over all valid, `B`-bounded, full-effort-IC randomized adaptive trees `T`. -/
 theorem uncertainty_principle {m : ℕ} (I : MultitaskInstance m)
     (F : Finset (Finset (Fin m))) (v : Fin m → ℝ) (B : ℝ) (T : AuditTree m)
     (hI : I.Valid) (hv : ∀ i, 0 ≤ v i) (_hB : 0 ≤ B)
     (hTv : T.Valid F) (hTb : T.BoundedPay B) (hTic : TreeImplementsFullEffort I T) :
     ∑ i : Fin m, v i * I.c i / (I.p i - I.q i) ≤ B * T.expectedAuditCost I v Finset.univ := by sorry
 
-/-- Global Stackelberg equilibrium attainment over all randomized adaptive trees under any feasible finite transfer cap `B > 0`. -/
+/-- Attainment of the minimum full-effort total cost (`totalTreeCost I v`) over all valid, `B`-bounded, full-effort-IC randomized adaptive trees under any feasible finite transfer cap `B > 0`. -/
 theorem finite_budget_equilibrium_attainment {m : ℕ} (I : MultitaskInstance m)
     (F : Finset (Finset (Fin m))) (v : Fin m → ℝ) (B : ℝ)
     (_hI : I.Valid) (_hF : IsDownwardClosed F) (hB : 0 < B) (_hv : ∀ i, 0 ≤ v i)
@@ -213,7 +215,7 @@ theorem finite_budget_equilibrium_attainment {m : ℕ} (I : MultitaskInstance m)
       ∀ T : AuditTree m, T.Valid F → T.BoundedPay B → TreeImplementsFullEffort I T →
         totalTreeCost I v Tstar ≤ totalTreeCost I v T := by sorry
 
-/-- Regime I (`p + q ≥ 1, λ ≥ pq/(1 - q)`) and unconditional (`λ ≥ pq/(p - q)`) Bellman optimality of `k = 1` over all adaptive trees. -/
+/-- Regime I (`p < 1, v > 0, p + q ≥ 1, λ ≥ pq/(1 - q)`) and unconditional (`λ ≥ pq/(p - q)`) lower bound matching the `k = 1` benchmark cost over all valid `B`-bounded full-effort-IC adaptive trees (`∀ B > 0`). -/
 theorem adaptive_k1_optimal_of_bellman {m : ℕ} {P : IdenticalParams} {v B : ℝ}
     (hP : P.Valid) (hp1 : P.p < 1) (hv : 0 < v) (hB : 0 < B)
     (hreg : (1 ≤ P.p + P.q ∧ P.p * P.q / (1 - P.q) ≤ v / B) ∨ P.p * P.q / (P.p - P.q) ≤ v / B)
@@ -221,7 +223,7 @@ theorem adaptive_k1_optimal_of_bellman {m : ℕ} {P : IdenticalParams} {v B : �
     (hTic : TreeImplementsFullEffort (P.toMultitask m) T) :
     (m : ℝ) * P.c * (P.p + v / B) / (P.p - P.q) ≤ totalTreeCost (P.toMultitask m) (fun _ => v) T := by sorry
 
-/-- Regime II (`p + q ≥ 1, pq/(2 - p - q) ≤ λ`) universal non-adaptive optimality of `k = 1` over arbitrary batch sizes. -/
+/-- Regime II (`0 < q < p < 1, v > 0, p + q ≥ 1, pq/(2 - p - q) ≤ λ`) lower bound matching the `k = 1` benchmark cost over all valid `B`-bounded full-effort-IC non-adaptive contracts (`∀ B > 0`). -/
 theorem regime2_nonAdapt_lower {m : ℕ} {P : IdenticalParams} {v B : ℝ}
     (hP : P.Valid) (hq0 : 0 < P.q) (hp1 : P.p < 1) (hv : 0 < v) (hB : 0 < B)
     (hpq1 : 1 ≤ P.p + P.q) (hlam : P.p * P.q / (2 - P.p - P.q) ≤ v / B)
@@ -229,7 +231,7 @@ theorem regime2_nonAdapt_lower {m : ℕ} {P : IdenticalParams} {v B : ℝ}
     (hCb : C.BoundedBy Finset.univ B) (hCic : C.ImplementsFullEffort (P.toMultitask m)) :
     (m : ℝ) * P.c * (P.p + v / B) / (P.p - P.q) ≤ totalNonAdaptCost (P.toMultitask m) (fun _ => v) C := by sorry
 
-/-- Regime II (`p + q ≥ 1, λ < pq/(1 - q)`) strict adaptive fail-fast `k = 2` beating `k = 1`. -/
+/-- Regime II (`m ≥ 2, 0 < q < p < 1, v > 0, B ≥ mc/(p - q), p + q ≥ 1, λ < pq/(1 - q)`) strict adaptive `k = 2` witness beating `k1Cost` (proved via a fail-fast tree construction in `AuditedMultitask.PhaseMain`). -/
 theorem regime2_adaptive_strict_witness {m : ℕ} {P : IdenticalParams} {v B : ℝ}
     (hP : P.Valid) (hm2 : 2 ≤ m) (hq0 : 0 < P.q) (hp1 : P.p < 1) (hv : 0 < v)
     (hB_lb : (m : ℝ) * P.c / (P.p - P.q) ≤ B) (hpq1 : 1 ≤ P.p + P.q) (hlam_lt : v / B < P.p * P.q / (1 - P.q)) :
@@ -237,7 +239,7 @@ theorem regime2_adaptive_strict_witness {m : ℕ} {P : IdenticalParams} {v B : �
       TreeImplementsFullEffort (P.toMultitask m) T ∧
       totalTreeCost (P.toMultitask m) (fun _ => v) T < (m : ℝ) * P.c * (P.p + v / B) / (P.p - P.q) := by sorry
 
-/-- Regime III (`p + q ≥ 1, λ < pq/(2 - p - q)`) strict non-adaptive `k = 2` AoN beating `k = 1`. -/
+/-- Regime III (`m ≥ 2, 0 < q < p < 1, v > 0, B ≥ mc/(p - q), p + q ≥ 1, λ < pq/(2 - p - q)`) strict non-adaptive `k = 2` AoN witness beating `k1Cost`. -/
 theorem regime3_nonAdapt_strict_witness {m : ℕ} {P : IdenticalParams} {v B : ℝ}
     (hP : P.Valid) (hm2 : 2 ≤ m) (hq0 : 0 < P.q) (hp1 : P.p < 1) (hv : 0 < v)
     (hB_lb : (m : ℝ) * P.c / (P.p - P.q) ≤ B) (hpq1 : 1 ≤ P.p + P.q) (hlam_lt : v / B < P.p * P.q / (2 - P.p - P.q)) :
