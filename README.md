@@ -3,14 +3,14 @@
 [![Lean 4.36.0](https://img.shields.io/badge/Lean-4.36.0-blue)](lean-toolchain)
 [![Mathlib4 v4.36.0](https://img.shields.io/badge/Mathlib4-v4.36.0-informational)](lake-manifest.json)
 [![Kernel: 0 sorry | standard axioms](https://img.shields.io/badge/Kernel-0%20sorry%20%7C%20standard%20axioms-brightgreen)](scripts/check_axioms.lean)
-[![Palomar Challenge: 273 lines (Mathlib-only)](https://img.shields.io/badge/Palomar%20Challenge-273%20lines%20(Mathlib--only)-blueviolet)](Challenge.lean)
+[![Palomar Challenge: 275 lines (Mathlib-only)](https://img.shields.io/badge/Palomar%20Challenge-275%20lines%20(Mathlib--only)-blueviolet)](Challenge.lean)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25028336.svg)](https://doi.org/10.5281/zenodo.25028336)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 > **Audited Multitask Contracts under Verification Bottlenecks: Phase Transitions, Adaptivity Separations, and Complexity Dichotomies**
 > Yoon-Jong Lee (2026) — Standalone original study conservatively extending Dütting–Ezra–Feldman–Kesselheim (FOCS 2021 / *SICOMP*, [`arXiv:2109.14260v2`](https://arxiv.org/abs/2109.14260)), Saig–Garbuz–Procaccia–Talgam-Cohen–Tucker-Foltz (ICML 2026, [`arXiv:2603.17212v2`](https://arxiv.org/abs/2603.17212)), and Saig–Talgam-Cohen–Tolkowsky (Dec 2026, [`arXiv:2612.06008v1`](https://arxiv.org/abs/2612.06008)).
 
-- **Palomar Entry Surface (`palomar` branch):** [`Challenge.lean`](Challenge.lean) (`273` lines, `9` explicit Mathlib-only imports, `11` purely original compared theorems) · [`Solution.lean`](Solution.lean) · [`comparator.json`](comparator.json) · [`formalization.yaml`](formalization.yaml)
+- **Palomar Entry Surface (`palomar` branch):** [`Challenge.lean`](Challenge.lean) (`275` lines, `9` explicit Mathlib-only imports, `11` purely original compared theorems) · [`Solution.lean`](Solution.lean) · [`comparator.json`](comparator.json) · [`formalization.yaml`](formalization.yaml)
 - **Full Repository Development:** `12` acyclic Lean 4.36.0 `module` files in [`AuditedMultitask/`](AuditedMultitask/) (`12,089` lines + `24`-line zero-declaration thin root barrel `AuditedMultitask.lean` = `12,113` lines; `257` source / `267` kernel theorems; `0` `sorry`, `0` custom axioms, `0` `native_decide`, `0` `maxHeartbeats`), fail-closed audit scripts (`scripts/check_axioms.lean`, `scripts/specification_checks.lean`), pure-stdlib exact Python verifier (`verify/`), and full manuscript ([`paper/Main.tex`](paper/Main.tex) / [`paper/Main.pdf`](paper/Main.pdf)).
 - **Archival Release (`main` / `v1.0.0`, preserved immutable):** Zenodo Concept DOI [`10.5281/zenodo.25028336`](https://doi.org/10.5281/zenodo.25028336) · Version DOI `v1.0.0` [`10.5281/zenodo.25028337`](https://doi.org/10.5281/zenodo.25028337).
 
@@ -30,7 +30,7 @@ Delegating multiple binary-effort tasks to an autonomous AI system or strategic 
 
 ## 2. Palomar Compared Theorems (`Challenge.lean` & `comparator.json`)
 
-To keep the trusted human-audit surface concise (`273` lines, `18,444` bytes, `9` explicit Mathlib-only imports) and strictly original, [`Challenge.lean`](Challenge.lean) and [`comparator.json`](comparator.json) expose **11 purely original headline theorems** spanning two focused result groups, proved verbatim by [`Solution.lean`](Solution.lean):
+To keep the trusted human-audit surface concise (`275` lines, `18,707` bytes, `9` explicit Mathlib-only imports) and strictly original, [`Challenge.lean`](Challenge.lean) and [`comparator.json`](comparator.json) expose **11 purely original headline theorems** spanning two focused result groups, proved verbatim by [`Solution.lean`](Solution.lean):
 
 | # | Compared Declaration (`AuditedMultitask.*`) | Exact Statement & Proof Mechanism | Proving Module |
 | :-: | :--- | :--- | :--- |
@@ -86,7 +86,7 @@ The following four questions remain **open** and are not claimed:
 
 ```text
 audited-multitask-contracts/
-├── Challenge.lean                    # Palomar Mathlib-only Challenge (273L, 11 compared thms)
+├── Challenge.lean                    # Palomar Mathlib-only Challenge (275L, 11 compared thms)
 ├── Solution.lean                     # Palomar Solution re-exporting AuditedMultitask (10L)
 ├── comparator.json                   # Comparator config (11 purely original theorems, enable_nanoda)
 ├── AuditedMultitask.lean             # Thin 0-declaration root barrel (24L)

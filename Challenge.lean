@@ -149,15 +149,17 @@ def MinPayLPFeasible {m : ℕ} (I : MultitaskInstance m) (F : Finset (Finset (Fi
   (∀ A, 0 ≤ w A) ∧ (∀ A, A ∉ F → w A = 0) ∧
   ∀ S : Finset (Fin m), I.shirkCost S ≤ ∑ A ∈ F, w A * (1 - ∏ i ∈ A \ S, I.rho i)
 
+/-- Exact Binomial PMF `b_{n, p}(j) = C(n, j) p^j (1 - p)^{n - j}` and TV distance (ordered before `IsAdaptGapInstance` to align `Nat.AtLeastTwo 2` proof abstraction with `Statement.lean`). -/
+def binomPMF (n : ℕ) (p : ℝ) (j : ℕ) : ℝ := (Nat.choose n j : ℝ) * p ^ j * (1 - p) ^ (n - j)
+noncomputable def binomTV (k : ℕ) (p q : ℝ) : ℝ :=
+  (1 / 2 : ℝ) * ∑ j ∈ Finset.range (k + 1), |binomPMF k p j - binomPMF k q j|
+
 /-- Predicate identifying the 3-task rational adaptivity-gap family `I(δ)` (`0 < δ < 1/8`). -/
 def IsAdaptGapInstance (δ : ℝ) (I : MultitaskInstance 3) : Prop :=
   I.c 0 = δ ∧ I.p 0 = 1 / 2 ∧ I.q 0 = 1 / 2 - δ ∧ I.c 1 = δ / 2 ∧ I.p 1 = 1 ∧ I.q 1 = 1 - δ ∧
   I.c 2 = δ / 2 ∧ I.p 2 = δ ∧ I.q 2 = 0
 
 /-! ### 2. Hypergeometric-Binomial Distribution & Randomized Threshold Contracts -/
-
-/-- Exact Binomial PMF `b_{n, p}(j) = C(n, j) p^j (1 - p)^{n - j}`. -/
-def binomPMF (n : ℕ) (p : ℝ) (j : ℕ) : ℝ := (Nat.choose n j : ℝ) * p ^ j * (1 - p) ^ (n - j)
 
 /-- Exact Binomial convolution PMF of `Bin(j, p) * Bin(r, q)` at `s`. -/
 def binomConvPMF (j r : ℕ) (p q : ℝ) (s : ℕ) : ℝ :=

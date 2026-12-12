@@ -9,7 +9,7 @@ project:
     arXiv:2603.17212v2), and free full-observation multitask bundling (Saig, Talgam-Cohen, and Tolkowsky,
     arXiv:2612.06008v1) with downward-closed audit families F, additive verification costs v_i >= 0, and
     finite per-outcome transfer caps B. The 11 purely original declarations selected in comparator.json
-    (isolated in Mathlib-only Challenge.lean, 273 lines, 9 explicit Mathlib imports) establish two focused
+    (isolated in Mathlib-only Challenge.lean, 275 lines, 9 explicit Mathlib imports) establish two focused
     result families: (1) adaptive vs. non-adaptive contracts under verification bottlenecks — universal
     B = infinity Min-Pay collapse from randomized adaptive trees (AuditTree) to LP_MinPay(F) and AoN
     non-adaptive contracts (mainTheorem1a), strict finite-B adaptivity separation on a 3-task k = 2 family
@@ -46,7 +46,7 @@ sources:
     note: >-
       First presentation of the AMC-VB theory (accompanying manuscript paper/Main.tex and archival Zenodo
       release v1.0.0, Version DOI 10.5281/zenodo.25028337, Concept DOI 10.5281/zenodo.25028336). All 11
-      compared declarations in comparator.json / Challenge.lean (273 lines, Mathlib-only) are purely
+      compared declarations in comparator.json / Challenge.lean (275 lines, Mathlib-only) are purely
       original theorems presented first here; no prior-work baseline theorem from FoundationSpec is included
       in comparator.json. This palomar branch ports all Lean sources to Lean 4.36.0 module syntax without
       modifying the archival v1.0.0 release on main.
@@ -88,7 +88,7 @@ related_formalizations: []
 status:
   scope: >-
     Complete sorry-free proof of all 11 purely original compared declarations in comparator.json
-    (Challenge.lean, 273 lines, 9 explicit Mathlib-only imports; Solution.lean re-exporting AuditedMultitask
+    (Challenge.lean, 275 lines, 9 explicit Mathlib-only imports; Solution.lean re-exporting AuditedMultitask
     on Lean 4.36.0 + Mathlib4 v4.36.0 rev fc4f59e577feb1a4956671bc04ac18aaaf8cd842, using only standard
     axioms propext, Classical.choice, and Quot.sound). The 11 compared theorems span two focused result
     groups: (1) adaptive vs. non-adaptive contracts, Budget-Verification Uncertainty Principle, finite-B
