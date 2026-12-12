@@ -60,7 +60,7 @@ references:
       - family-names: "Saig"
         given-names: "Eden"
       - family-names: "Garbuz"
-        given-names: "Tomer"
+        given-names: "Tamar"
       - family-names: "Procaccia"
         given-names: "Ariel D."
       - family-names: "Talgam-Cohen"
@@ -82,7 +82,7 @@ references:
       - family-names: "Talgam-Cohen"
         given-names: "Inbal"
       - family-names: "Tolkowsky"
-        given-names: "Yuval"
+        given-names: "Yael"
     year: 2026
     doi: "10.48550/arXiv.2612.06008"
     identifiers:

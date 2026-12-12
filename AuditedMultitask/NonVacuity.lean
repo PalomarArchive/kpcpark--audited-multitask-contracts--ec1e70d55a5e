@@ -1,12 +1,14 @@
-import AuditedMultitask.Statement
-import AuditedMultitask.Core
-import AuditedMultitask.PoSep
-import AuditedMultitask.AdaptGap
-import AuditedMultitask.Russo
-import AuditedMultitask.PhaseMain
-import AuditedMultitask.TP2
-import AuditedMultitask.TwoConstraint
-import AuditedMultitask.Complexity
+module
+
+public import AuditedMultitask.Statement
+public import AuditedMultitask.Core
+public import AuditedMultitask.PoSep
+public import AuditedMultitask.AdaptGap
+public import AuditedMultitask.Russo
+public import AuditedMultitask.PhaseMain
+public import AuditedMultitask.TP2
+public import AuditedMultitask.TwoConstraint
+public import AuditedMultitask.Complexity
 
 /-!
 # Audited Multitask Contracts under Verification Bottlenecks (AMC-VB)
@@ -28,6 +30,8 @@ identical-task `k = 2` bundling savings):
   (`H = 7`, `τ = 784/391`), plus supplementary size-4 YES `[2, 3, 5, 6]` (`H = 8`, `τ = 1024/511`)
   and NO `[2, 2, 2, 4]` (`H = 5`, `τ = 400/199`).
 -/
+
+@[expose] public section
 
 namespace AuditedMultitask
 
@@ -279,3 +283,5 @@ theorem nonVacuitySpec_proved : NonVacuitySpec :=
   ⟨nv1_witness, nv2_witness, nv3_witness, nv4_witness, nv5_witness⟩
 
 end AuditedMultitask
+
+end

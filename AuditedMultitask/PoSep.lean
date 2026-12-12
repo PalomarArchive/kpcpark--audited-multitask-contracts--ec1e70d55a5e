@@ -1,5 +1,7 @@
-import AuditedMultitask.Statement
-import AuditedMultitask.Core
+module
+
+public import AuditedMultitask.Statement
+public import AuditedMultitask.Core
 
 /-!
 # Audited Multitask Contracts under Verification Bottlenecks (AMC-VB)
@@ -14,6 +16,8 @@ Proves:
 - `MainTheorem1Spec (1c)` (universal `≤ k` adaptivity-gap upper bound and division-free
   fail-fast sequential AoN verification savings `v ∑_{r < k} p^r`).
 -/
+
+@[expose] public section
 
 namespace AuditedMultitask
 
@@ -1349,3 +1353,5 @@ theorem mitten_adjacent_swap {m : ℕ} (I : MultitaskInstance m) (v : Fin m → 
       nlinarith
 
 end AuditedMultitask
+
+end

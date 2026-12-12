@@ -1,15 +1,17 @@
-import AuditedMultitask.Statement
-import AuditedMultitask.Core
-import AuditedMultitask.PoSep
-import AuditedMultitask.AdaptGap
-import AuditedMultitask.Russo
-import AuditedMultitask.PhaseBase
-import AuditedMultitask.PhaseMain
-import AuditedMultitask.TP2
-import AuditedMultitask.TwoConstraint
-import AuditedMultitask.Complexity
-import AuditedMultitask.NonVacuity
-import AuditedMultitask.Master
+module
+
+public import AuditedMultitask.Statement
+public import AuditedMultitask.Core
+public import AuditedMultitask.PoSep
+public import AuditedMultitask.AdaptGap
+public import AuditedMultitask.Russo
+public import AuditedMultitask.PhaseBase
+public import AuditedMultitask.PhaseMain
+public import AuditedMultitask.TP2
+public import AuditedMultitask.TwoConstraint
+public import AuditedMultitask.Complexity
+public import AuditedMultitask.NonVacuity
+public import AuditedMultitask.Master
 
 /-!
 # AuditedMultitask

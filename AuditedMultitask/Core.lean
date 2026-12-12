@@ -1,11 +1,13 @@
-import AuditedMultitask.Statement
-import Mathlib.Topology.Compactness.Compact
-import Mathlib.Topology.Instances.Real.Lemmas
-import Mathlib.Topology.Order.Compact
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Positivity
-import Mathlib.Tactic.Ring
-import Mathlib.Tactic.FieldSimp
+module
+
+public import AuditedMultitask.Statement
+public import Mathlib.Topology.Compactness.Compact
+public import Mathlib.Topology.Instances.Real.Lemmas
+public import Mathlib.Topology.Order.Compact
+public import Mathlib.Tactic.Linarith
+public import Mathlib.Tactic.Positivity
+public import Mathlib.Tactic.Ring
+public import Mathlib.Tactic.FieldSimp
 
 /-!
 # Audited Multitask Contracts under Verification Bottlenecks (AMC-VB)
@@ -19,6 +21,8 @@ Proves:
   spot-audit tightness, and finite-`B` Stackelberg equilibrium attainment via compactness of
   the finite extremal-tree polytope).
 -/
+
+@[expose] public section
 
 namespace AuditedMultitask
 
@@ -1586,3 +1590,5 @@ theorem finite_budget_equilibrium_attainment {m : ℕ} (I : MultitaskInstance m)
     exact hmin
 
 end AuditedMultitask
+
+end

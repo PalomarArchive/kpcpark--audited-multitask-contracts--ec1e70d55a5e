@@ -1,14 +1,16 @@
-import AuditedMultitask.Statement
-import AuditedMultitask.Core
-import AuditedMultitask.PoSep
-import AuditedMultitask.AdaptGap
-import AuditedMultitask.Russo
-import AuditedMultitask.PhaseBase
-import AuditedMultitask.PhaseMain
-import AuditedMultitask.TP2
-import AuditedMultitask.TwoConstraint
-import AuditedMultitask.Complexity
-import AuditedMultitask.NonVacuity
+module
+
+public import AuditedMultitask.Statement
+public import AuditedMultitask.Core
+public import AuditedMultitask.PoSep
+public import AuditedMultitask.AdaptGap
+public import AuditedMultitask.Russo
+public import AuditedMultitask.PhaseBase
+public import AuditedMultitask.PhaseMain
+public import AuditedMultitask.TP2
+public import AuditedMultitask.TwoConstraint
+public import AuditedMultitask.Complexity
+public import AuditedMultitask.NonVacuity
 
 /-!
 # Master Barrel — Audited Multitask Contracts under Verification Bottlenecks (AMC-VB)
@@ -40,6 +42,8 @@ zero custom `axiom`, and zero `native_decide`:
    all four headline theorems.
 7. `auditedMultitaskMasterSpec : AuditedMultitaskMasterSpec` — Master conjunction of all six specifications.
 -/
+
+@[expose] public section
 
 namespace AuditedMultitask
 
@@ -133,3 +137,5 @@ theorem auditedMultitaskMasterSpec : AuditedMultitaskMasterSpec :=
    mainTheorem4Spec, nonVacuitySpec⟩
 
 end AuditedMultitask
+
+end

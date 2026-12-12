@@ -1,12 +1,14 @@
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-import Mathlib.Analysis.SpecialFunctions.Sqrt
-import Mathlib.Basic.Real.Basic
-import Mathlib.Data.Finset.Card
-import Mathlib.Data.Finset.Powerset
-import Mathlib.Data.Fintype.BigOperators
-import Mathlib.Data.Nat.Choose.Basic
-import Mathlib.Data.W.Basic
-import Mathlib.Order.Interval.Finset.Nat
+module
+
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Analysis.SpecialFunctions.Sqrt
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.Data.Finset.Card
+public import Mathlib.Data.Finset.Powerset
+public import Mathlib.Data.Fintype.BigOperators
+public import Mathlib.Data.Nat.Choose.Basic
+public import Mathlib.Data.W.Basic
+public import Mathlib.Order.Interval.Finset.Nat
 
 /-!
 # Audited Multitask Contracts under Verification Bottlenecks (AMC-VB)
@@ -53,6 +55,8 @@ Every top-level `: Prop` specification is proved verbatim in `AuditedMultitask/M
    `k = 1` closed form, explicit `m = 5, k = 2` non-prefix binding witness (`154/15 < 34/3`),
    and exact `HasPartition ↔ Min-Pay ≤ 16 H^2 / (8 H^2 - 1)` NP-hardness equivalence.
 -/
+
+@[expose] public section
 
 namespace AuditedMultitask
 
@@ -787,3 +791,5 @@ def AuditedMultitaskMasterSpec : Prop :=
   NonVacuitySpec
 
 end AuditedMultitask
+
+end

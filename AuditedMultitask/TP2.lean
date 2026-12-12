@@ -1,7 +1,9 @@
-import AuditedMultitask.Statement
-import AuditedMultitask.Core
-import Mathlib.Data.Nat.Choose.Sum
-import Mathlib.Data.Nat.Choose.Vandermonde
+module
+
+public import AuditedMultitask.Statement
+public import AuditedMultitask.Core
+public import Mathlib.Data.Nat.Choose.Sum
+public import Mathlib.Data.Nat.Choose.Vandermonde
 
 /-!
 # Audited Multitask Contracts under Verification Bottlenecks (AMC-VB)
@@ -16,6 +18,8 @@ Proves `MainTheorem3Spec (3a)`:
 - Padding (`|A| < k → k`), exact symmetrization without permutation-group overhead, and
   division-free Neyman–Pearson threshold optimality (`Min-Budget` & `Budgeted Min-Pay`).
 -/
+
+@[expose] public section
 
 namespace AuditedMultitask
 
@@ -1884,3 +1888,5 @@ theorem threshold_optimality_3a {m k : ℕ} {P : IdenticalParams} {B : ℝ}
   exact ⟨sStar, α, C', hC'_valid, hC'_thresh, hC'_bdd, hC'_IC, by rw [hC'_univ]⟩
 
 end AuditedMultitask
+
+end

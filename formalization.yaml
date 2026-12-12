@@ -1,129 +1,181 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
 version: "v0.4"
 project:
-  name: "audited-multitask-contracts"
-  description: "Standalone original theory and Lean 4.36.0 + Mathlib4 formalization of Audited Multitask Contracts under Verification Bottlenecks (AMC-VB), conservatively extending combinatorial contracts (arXiv:2109.14260v2), adaptive AI delegation (arXiv:2603.17212v2), and multitask bundling (arXiv:2612.06008v1): universal B=infinity Min-Pay collapse and PoSep=k vs finite-B adaptivity separation (m=3, k=2, ratio -> 3/2); Budget-Verification Uncertainty Principle, Stirling-free binomial peak & Russo-Abel/TV barriers, and exact 3-regime anti-bundling phase transition with low-reliability reversal; arbitrary-k Hypergeometric-Binomial TP_2, randomized threshold optimality, and 2-constraint IC reduction; and heterogeneous Min-Pay complexity dichotomy (submodularity, k=2 s-t Min-Cut, m=5 prefix failure vs heterogeneous-cost Partition NP-hardness)."
+  name: "Audited Multitask Contracts under Verification Bottlenecks: Phase Transitions, Adaptivity Separations, and TP2 Threshold Reductions"
+  description: >-
+    Standalone original theory and Lean 4.36.0 + Mathlib4 formalization of Audited Multitask Contracts under
+    Verification Bottlenecks (AMC-VB), conservatively extending combinatorial contracts (Dütting et al., FOCS
+    2021 / SICOMP, arXiv:2109.14260v2), costly single-task adaptive AI delegation (Saig et al., ICML 2026,
+    arXiv:2603.17212v2), and free full-observation multitask bundling (Saig, Talgam-Cohen, and Tolkowsky,
+    arXiv:2612.06008v1) with downward-closed audit families F, additive verification costs v_i >= 0, and
+    finite per-outcome transfer caps B. The 11 purely original declarations selected in comparator.json
+    (isolated in Mathlib-only Challenge.lean, 273 lines, 9 explicit Mathlib imports) establish two focused
+    result families: (1) adaptive vs. non-adaptive contracts under verification bottlenecks — universal
+    B = infinity Min-Pay collapse from randomized adaptive trees (AuditTree) to LP_MinPay(F) and AoN
+    non-adaptive contracts (mainTheorem1a), strict finite-B adaptivity separation on a 3-task k = 2 family
+    I(delta) with B_ad <= 3/(3 - 4 delta) vs. B_na >= 3/(2(1 + delta)) (ratio -> 3/2,
+    mainTheorem1c_adaptivity_gap), universal Budget-Verification Uncertainty Principle
+    sum_i v_i c_i / (p_i - q_i) <= B * E_K[auditCost] (uncertainty_principle), global Stackelberg
+    equilibrium attainment over all randomized adaptive trees under any feasible finite cap B > 0
+    (finite_budget_equilibrium_attainment), and the exact 3-regime anti-bundling phase transition for
+    identical tasks with p + q >= 1 and lambda = v/B (Regime I / unconditional Bellman optimality
+    adaptive_k1_optimal_of_bellman, Regime II non-adaptive lower bound regime2_nonAdapt_lower vs. strict
+    adaptive fail-fast k = 2 witness regime2_adaptive_strict_witness, and Regime III strict non-adaptive
+    k = 2 AoN witness regime3_nonAdapt_strict_witness); and (2) arbitrary-k Hypergeometric-Binomial
+    distribution theory — division-free Hypergeometric-Binomial TP_2 / MLRP (hyperBinomPMF_tp2), universal
+    randomized k-audit threshold (s, alpha) optimality for Min-Budget and Budgeted Min-Pay including p = 1
+    (threshold_optimality_3a), and exact 2-constraint IC reduction to full shirk S = empty and single-task
+    shirk S = K \ {i} for all 1 <= k <= m (two_constraint_reduction_3b). Outside comparator.json, the full
+    12-module repository (AuditedMultitask/Statement.lean and Master.lean) additionally contains classical
+    baselines (FoundationSpec: k = m A3 / Laux 2001 recovery, general separable optima, Mitten 1960 /
+    Simon-Kadane 1975), PoSep(m, k) = k, Stirling-free binomial peak and Russo-Abel/TV barriers, bounded
+    AoN batch cap and low-reliability reversal witnesses, IC-slack submodularity, k = 2 s-t Min-Cut,
+    m = 5 non-prefix witness, Partition NP-hardness equivalence, and non-vacuity witnesses NV1-NV5.
   authors: ["Yoon-Jong Lee"]
   responsible_maintainers: ["Yoon-Jong Lee"]
   license: "MIT"
+classification:
+  arxiv: ["cs.GT", "econ.TH", "cs.DS"]
+  msc2020: ["91A27", "91B41", "68Q17", "90C27"]
 sources:
   - title: "Audited Multitask Contracts under Verification Bottlenecks: Phase Transitions, Adaptivity Separations, and Complexity Dichotomies"
     authors: ["Yoon-Jong Lee"]
     id: "doi:10.5281/zenodo.25028337"
     type: "original-proof"
-    relationship: "formalizes"
-    note: "Standalone original manuscript (paper/Main.tex) and Lean 4.36.0 + Mathlib4 formalization; archival Zenodo release v1.0.0 (Version DOI: 10.5281/zenodo.25028337; Concept DOI: 10.5281/zenodo.25028336; GitHub tag v1.0.0 at https://github.com/kpcpark/audited-multitask-contracts/releases/tag/v1.0.0). All headline theorem specifications are isolated in proof-free AuditedMultitask/Statement.lean (789 lines, Mathlib-only imports) and proved verbatim in AuditedMultitask/Master.lean."
+    relationship: "other"
+    note: >-
+      First presentation of the AMC-VB theory (accompanying manuscript paper/Main.tex and archival Zenodo
+      release v1.0.0, Version DOI 10.5281/zenodo.25028337, Concept DOI 10.5281/zenodo.25028336). All 11
+      compared declarations in comparator.json / Challenge.lean (273 lines, Mathlib-only) are purely
+      original theorems presented first here; no prior-work baseline theorem from FoundationSpec is included
+      in comparator.json. This palomar branch ports all Lean sources to Lean 4.36.0 module syntax without
+      modifying the archival v1.0.0 release on main.
     license: "MIT"
   - title: "Combinatorial Contracts"
     authors: ["Paul Dütting", "Tomer Ezra", "Michal Feldman", "Thomas Kesselheim"]
     id: "arXiv:2109.14260v2"
-    type: "article"
+    type: "paper"
     location: "FOCS 2021 / SIAM J. Comput., Sections 1-2 (combinatorial action space, additive costs, limited liability)"
     relationship: "background"
-    note: "Canonical Anchor A1 establishing the combinatorial-actions, additive-cost, limited-liability contract baseline extended here with multitask vector outcomes and costly/capacity-constrained verification."
+    note: >-
+      Canonical Anchor A1 establishing the combinatorial-actions, additive-cost, limited-liability contract
+      baseline extended here with multitask vector outcomes and costly/capacity-constrained verification.
     author_endorsement: "not-contacted"
   - title: "Adaptive Contracts for Cost-Effective AI Delegation"
-    authors: ["Eden Saig", "Tomer Garbuz", "Ariel D. Procaccia", "Inbal Talgam-Cohen", "Jamie Tucker-Foltz"]
+    authors: ["Eden Saig", "Tamar Garbuz", "Ariel D. Procaccia", "Inbal Talgam-Cohen", "Jamie Tucker-Foltz"]
     id: "arXiv:2603.17212v2"
-    type: "conference-paper"
+    type: "paper"
     location: "ICML 2026, Sections 2, 5, and 7 (Theorem 5.1 CoMI non-existence; Section 7 multi-round/budgeted inspection open questions)"
     relationship: "background"
-    note: "Canonical Anchor A2 introducing costly single-task adaptive inspection; AMC-VB introduces a finite transfer cap B and multitask audit families, proving the Budget-Verification Uncertainty Principle, finite-B Stackelberg attainment, and 3-regime anti-bundling phase transitions."
+    note: >-
+      Canonical Anchor A2 introducing costly single-task adaptive inspection and showing unbounded-transfer
+      CoMI non-existence; AMC-VB introduces a finite transfer cap B and multitask audit families, proving
+      the Budget-Verification Uncertainty Principle, finite-B Stackelberg attainment, and 3-regime
+      anti-bundling phase transitions.
     author_endorsement: "not-contacted"
   - title: "Multitask Contracts: Realizing the Value of Bundling"
-    authors: ["Eden Saig", "Inbal Talgam-Cohen", "Yuval Tolkowsky"]
+    authors: ["Eden Saig", "Inbal Talgam-Cohen", "Yael Tolkowsky"]
     id: "arXiv:2612.06008v1"
-    type: "preprint"
+    type: "paper"
     location: "Sections 1-2 and 4-5 (Definitions 1, 7; Theorems 1, 2, 7; Lemma 6; Propositions 1, 12, 13; Section 1.1 sequential adaptive multitask direction)"
-    relationship: "other"
-    note: "Canonical Anchor A3 studying free full-observation multitask contracts (k = m, v = 0). AMC-VB recovers A3 verbatim at k = m, v = 0 (FoundationSpec F3) and establishes new theorems under verification bottlenecks k < m or v > 0."
+    relationship: "background"
+    note: >-
+      Canonical Anchor A3 studying free full-observation multitask contracts (k = m, v = 0). The repository
+      separately verifies exact k = m, v = 0 recovery in FoundationSpec (F3) outside comparator.json, while
+      the 11 compared declarations establish new theorems under verification bottlenecks k < m or v > 0.
     author_endorsement: "not-contacted"
-classification:
-  arxiv: ["cs.GT", "econ.TH", "cs.DS"]
-  msc2020: ["91A27", "91B41", "68Q17", "90C27"]
+related_formalizations: []
 status:
-  scope: "Complete proof of all six headline specifications in AuditedMultitask/Statement.lean (pinned Lean 4.36.0 + Mathlib4 v4.36.0 rev fc4f59e577feb1a4956671bc04ac18aaaf8cd842, 12 acyclic declaration modules + thin root barrel, 0 sorry, 0 custom axioms, verified by scripts/check_axioms.lean and sequential lake env leanchecker -v)."
+  scope: >-
+    Complete sorry-free proof of all 11 purely original compared declarations in comparator.json
+    (Challenge.lean, 273 lines, 9 explicit Mathlib-only imports; Solution.lean re-exporting AuditedMultitask
+    on Lean 4.36.0 + Mathlib4 v4.36.0 rev fc4f59e577feb1a4956671bc04ac18aaaf8cd842, using only standard
+    axioms propext, Classical.choice, and Quot.sound). The 11 compared theorems span two focused result
+    groups: (1) adaptive vs. non-adaptive contracts, Budget-Verification Uncertainty Principle, finite-B
+    Stackelberg equilibrium attainment, and exact 3-regime anti-bundling phase transition (mainTheorem1a,
+    mainTheorem1c_adaptivity_gap, uncertainty_principle, finite_budget_equilibrium_attainment,
+    adaptive_k1_optimal_of_bellman, regime2_nonAdapt_lower, regime2_adaptive_strict_witness,
+    regime3_nonAdapt_strict_witness); and (2) arbitrary-k Hypergeometric-Binomial TP_2, randomized
+    k-audit threshold optimality, and exact 2-constraint IC reduction (hyperBinomPMF_tp2,
+    threshold_optimality_3a, two_constraint_reduction_3b). Outside comparator.json, the full 12-module
+    repository also proves FoundationSpec (F1-F5), PoSep(m, k) = k, Stirling-free binomial peak and
+    Russo-Abel/TV barriers, bounded AoN batch cap and low-reliability reversal witnesses, IC-slack
+    submodularity, k = 2 s-t Min-Cut, m = 5 non-prefix witness, Partition NP-hardness equivalence, and
+    concrete witnesses NV1-NV5.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]
-  main_results:
-    - declaration: "AuditedMultitask.foundationSpec"
-      file: "AuditedMultitask/Master.lean"
-      specification: "AuditedMultitask.FoundationSpec (AuditedMultitask/Statement.lean)"
-      sorry_count: 0
-      axioms: ["propext", "Classical.choice", "Quot.sound"]
-    - declaration: "AuditedMultitask.mainTheorem1Spec"
-      file: "AuditedMultitask/Master.lean"
-      specification: "AuditedMultitask.MainTheorem1Spec (AuditedMultitask/Statement.lean)"
-      sorry_count: 0
-      axioms: ["propext", "Classical.choice", "Quot.sound"]
-    - declaration: "AuditedMultitask.mainTheorem2Spec"
-      file: "AuditedMultitask/Master.lean"
-      specification: "AuditedMultitask.MainTheorem2Spec (AuditedMultitask/Statement.lean)"
-      sorry_count: 0
-      axioms: ["propext", "Classical.choice", "Quot.sound"]
-    - declaration: "AuditedMultitask.mainTheorem3Spec"
-      file: "AuditedMultitask/Master.lean"
-      specification: "AuditedMultitask.MainTheorem3Spec (AuditedMultitask/Statement.lean)"
-      sorry_count: 0
-      axioms: ["propext", "Classical.choice", "Quot.sound"]
-    - declaration: "AuditedMultitask.mainTheorem4Spec"
-      file: "AuditedMultitask/Master.lean"
-      specification: "AuditedMultitask.MainTheorem4Spec (AuditedMultitask/Statement.lean)"
-      sorry_count: 0
-      axioms: ["propext", "Classical.choice", "Quot.sound"]
-    - declaration: "AuditedMultitask.nonVacuitySpec"
-      file: "AuditedMultitask/Master.lean"
-      specification: "AuditedMultitask.NonVacuitySpec (AuditedMultitask/Statement.lean)"
-      sorry_count: 0
-      axioms: ["propext", "Classical.choice", "Quot.sound"]
-    - declaration: "AuditedMultitask.auditedMultitaskMasterSpec"
-      file: "AuditedMultitask/Master.lean"
-      specification: "AuditedMultitask.AuditedMultitaskMasterSpec (AuditedMultitask/Statement.lean)"
-      sorry_count: 0
-      axioms: ["propext", "Classical.choice", "Quot.sound"]
 automation:
   methods:
     - method: "agent"
+      models: ["Gemini"]
       framework: "Google Antigravity"
-      tool_setup: "Human-directed proof exploration, Lean 4.36.0 formalization, pure-stdlib exact Python verification, and manuscript drafting under human soundness and specification control."
-  notes: "The human author directed problem selection, canonical-anchor fidelity auditing of AuditedMultitask/Statement.lean against arXiv:2109.14260v2, arXiv:2603.17212v2, and arXiv:2612.06008v1, prior-art attribution, and explicit preservation of Lean-vs-prose and open-problem boundaries."
+      tool_setup: >-
+        Human-directed proof exploration, Lean 4.36.0 formalization, pure-stdlib exact rational verification
+        (verify/verify_audited_multitask.py), and manuscript drafting under human specification and
+        soundness control.
+  notes: >-
+    The human author (Yoon-Jong Lee) directed problem selection, canonical-anchor fidelity auditing against
+    arXiv:2109.14260v2, arXiv:2603.17212v2, and arXiv:2612.06008v1, prior-art attribution, Challenge.lean
+    selection, and explicit preservation of Lean-vs-prose and open-problem boundaries. Preliminary
+    exploratory LP (SciPy/NumPy) and symbolic algebra (SymPy) utilities were used solely as heuristic search
+    for Farkas duals and Bernstein certificates prior to exact verification and are not shipped as proof
+    evidence.
 fidelity:
-  divergences: "AuditedMultitask/Statement.lean conservatively extends A1/A2/A3 and recovers A3 verbatim at k = m, v = 0 (FoundationSpec F3). Explicit Lean-vs-prose boundaries documented in REVIEW_GUIDE.md: (1) MainTheorem2Spec proves an m-independent AoN batch cap K0(P, lam) while O_{p,q}(log(1/lam)) scaling and contract-level linkage via (1b)+(2b) are prose corollaries; (2) P.p < 1 in (2b) reflects asymptotic b*(k-1, p) = O(1/sqrt(k)) scaling (the finite-k inequality holds at p = 1) and C.Valid in (3b-ii) is an unused guard in two_constraint_reduction_3b (_hCvalid, since mu = 0 off |A| = k and setting t = 0 off-support yields C.Valid); (3) Ellipsoid+SFM fixed-k XP runtime (4a), Turing-machine poly-time computability of the O(log H)-bit encoding (4b), and A2 Theorem 5.1 CoMI context (2a) are prose consequences over kernel-proved algebraic/compactness/decision theorems; (4) B >= mc/(p-q) in (2c) is the exact k=1 feasibility threshold (Regime I Bellman lower bound holds for all B > 0); (5) Caratheodory extends finite-branching AuditTree bounds to arbitrary Borel probability measures over finite-depth policies."
+  divergences: >-
+    Original theory extending A1/A2/A3; all 11 compared declarations in comparator.json are purely original
+    theorems (classical baselines in FoundationSpec and companion results remain in AuditedMultitask/
+    outside comparator.json). Explicit modeling and proof-account boundaries documented in README.md and
+    REVIEW_GUIDE.md: (1) AuditTree m (WType) models all finite-branching randomized adaptive trees with
+    static path-distinctness (i not in visited, depth <= m), matching finite-support mixtures over the
+    finite set DetBinTree m m (Caratheodory extension to Borel probability measures over finite-depth
+    policies is noted in prose); (2) domain guards _hB in uncertainty_principle, _hI/_hF/_hv in
+    finite_budget_equilibrium_attainment, and _hCvalid in two_constraint_reduction_3b are included for
+    standard domain uniformity even though the algebraic proofs do not consume them directly (e.g.,
+    T.Valid F together with T.BoundedPay B already implies 0 <= B, and IsThresholdContract k B s alpha C
+    with 0 <= B already fixes mu supported on |A| = k and nonnegative t on that support); (3) adaptive_k1_optimal_of_bellman and regime2_nonAdapt_lower
+    hold for all B > 0, whereas the strict witness theorems regime2_adaptive_strict_witness and
+    regime3_nonAdapt_strict_witness assume B >= m c / (p - q) (the exact feasibility threshold for the k = 1
+    spot-audit baseline) and m >= 2; (4) hyperBinomPMF_tp2 holds for all 0 <= k <= m and 0 <= q <= p <= 1
+    (including q = 0, p = 1, k = 0), and threshold_optimality_3a holds including p = 1; (5) open problems
+    (uniform-capacity heterogeneous Min-Pay for k = Theta(m), exact worst-case Min-Budget adaptivity gap for
+    k >= 3, closed-form low-reliability threshold lambda*_adapt for p + q < 1, and correlated task outcomes)
+    are explicitly preserved as open.
 review:
   status: "self-assessed"
   reviewers: ["Yoon-Jong Lee"]
-  notes: "Self-assessed human specification review against A1/A2/A3 (REVIEW_GUIDE.md), automated fail-closed Tier 0/1a/1b/2/3 axiom and isolation checks (scripts/check_axioms.lean), machine-checked specification sanity checks (scripts/specification_checks.lean), sequential lake env leanchecker -v replay across all 12 declaration modules, and pure-stdlib exact Fraction verification (verify/test_verify.py). Not externally peer-reviewed."
+  notes: >-
+    Self-assessed human specification review against A1/A2/A3 (REVIEW_GUIDE.md), automated fail-closed Tier
+    0/1a/1b/2/3 axiom and isolation checks (scripts/check_axioms.lean), machine-checked specification sanity
+    and negative-trap checks (scripts/specification_checks.lean), official Comparator verification across
+    Lean, con-ron, and NanoDa, and pure-stdlib exact Fraction verification (verify/test_verify.py). Not
+    externally peer-reviewed.
 alignment:
   namespace: "AuditedMultitask"
-  statement_file: "AuditedMultitask/Statement.lean"
-  master_file: "AuditedMultitask/Master.lean"
   statements:
-    - source: "Foundational & classical-anchor recovery (F1-F5: obsProb, embedding, A3 k=m / Laux 2001, separable optima, Mitten 1960 / Simon-Kadane 1975)"
-      lean: "AuditedMultitask.FoundationSpec / AuditedMultitask.foundationSpec"
-      module: "AuditedMultitask/Master.lean"
+    - source: "Main Theorem 1(a): universal B = infinity adaptive-to-non-adaptive Min-Pay collapse to LP_MinPay(F) and AoN contracts"
+      lean: "AuditedMultitask.mainTheorem1a"
+      module: "AuditedMultitask.Core"
       status: "proved"
-    - source: "Main Theorem 1: B=infinity Min-Pay collapse, PoSep(m, k) = k, finite-B adaptivity separation (-> 3/2), fail-fast AoN savings"
-      lean: "AuditedMultitask.MainTheorem1Spec / AuditedMultitask.mainTheorem1Spec"
-      module: "AuditedMultitask/Master.lean"
+      note: "Division-free leaf likelihood-ratio telescoping maps any valid nonnegative IC AuditTree to MinPayLPFeasible w with identical expected transfer, and every feasible w lifts to a valid AoN NonAdaptiveContract."
+    - source: "Main Theorem 1(c): strict finite-B adaptivity separation (m = 3, k = 2, ratio -> 3/2)"
+      lean: "AuditedMultitask.mainTheorem1c_adaptivity_gap"
+      module: "AuditedMultitask.AdaptGap"
       status: "proved"
-    - source: "Main Theorem 2: Budget-Verification Uncertainty Principle & attainment, Stirling-free peak & Russo-Abel/TV barrier, exact 3-regime anti-bundling phase transition & low-reliability reversal"
-      lean: "AuditedMultitask.MainTheorem2Spec / AuditedMultitask.mainTheorem2Spec"
-      module: "AuditedMultitask/Master.lean"
+      note: "For all delta in (0, 1/8) on I(delta), constructs a depth-2 adaptive tree with cap 3/(3 - 4 delta) and proves via an explicit Farkas dual that every valid non-adaptive k = 2 contract requires B >= 3/(2(1 + delta))."
+    - source: "Main Theorem 2(a): universal Budget-Verification Uncertainty Principle and finite-B Stackelberg equilibrium attainment"
+      lean: "AuditedMultitask.uncertainty_principle / AuditedMultitask.finite_budget_equilibrium_attainment"
+      module: "AuditedMultitask.Core"
       status: "proved"
-    - source: "Main Theorem 3: Hypergeometric-Binomial TP_2, randomized threshold optimality (incl. p=1), guarded Delta^2 identity, 2-constraint IC reduction"
-      lean: "AuditedMultitask.MainTheorem3Spec / AuditedMultitask.mainTheorem3Spec"
-      module: "AuditedMultitask/Master.lean"
+      note: "Proves sum_i v_i c_i / (p_i - q_i) <= B * E_K[auditCost] via auditProb decomposition and single-shirk telescoping, and establishes global minimum-cost attainment over all randomized adaptive trees via compactness of the finite DetBinTree m m polytope."
+    - source: "Main Theorem 2(c): exact 3-regime anti-bundling phase transition (p + q >= 1) and unconditional adaptive threshold"
+      lean: "AuditedMultitask.adaptive_k1_optimal_of_bellman / AuditedMultitask.regime2_nonAdapt_lower / AuditedMultitask.regime2_adaptive_strict_witness / AuditedMultitask.regime3_nonAdapt_strict_witness"
+      module: "AuditedMultitask.PhaseMain"
       status: "proved"
-    - source: "Main Theorem 4: IC-slack submodularity, exact k=2 s-t Min-Cut, k=1 closed form, m=5 non-prefix witness (154/15 < 34/3), Partition NP-hardness equivalence"
-      lean: "AuditedMultitask.MainTheorem4Spec / AuditedMultitask.mainTheorem4Spec"
-      module: "AuditedMultitask/Master.lean"
+      note: "Proves Regime I (lambda >= pq/(1-q)) and unconditional (lambda >= pq/(p-q)) adaptive k = 1 optimality via Bellman (J, I), Regime II (pq/(2-p-q) <= lambda) non-adaptive k = 1 optimality via Psi_{k,s} barycentric certificates, and strict k = 2 adaptive fail-fast / non-adaptive AoN witnesses below the exact thresholds."
+    - source: "Main Theorem 3: Hypergeometric-Binomial TP_2 (MLRP), randomized k-audit threshold optimality, and exact 2-constraint IC reduction"
+      lean: "AuditedMultitask.hyperBinomPMF_tp2 / AuditedMultitask.threshold_optimality_3a / AuditedMultitask.two_constraint_reduction_3b"
+      module: "AuditedMultitask.TP2 / AuditedMultitask.TwoConstraint"
       status: "proved"
-    - source: "Concrete rational/integer non-vacuity witnesses NV1-NV5 across all four main theorems"
-      lean: "AuditedMultitask.NonVacuitySpec / AuditedMultitask.nonVacuitySpec"
-      module: "AuditedMultitask/Master.lean"
-      status: "proved"
-    - source: "Master conjunction of all six verified AMC-VB specifications"
-      lean: "AuditedMultitask.AuditedMultitaskMasterSpec / AuditedMultitask.auditedMultitaskMasterSpec"
-      module: "AuditedMultitask/Master.lean"
-      status: "proved"
+      note: "Establishes division-free TP_2 via PF_2 + Cauchy-Binet, randomized threshold (s, alpha) optimality for Min-Budget and Budgeted Min-Pay (including p = 1), and exact 2-constraint IC equivalence (S = empty and single-task shirk) via the guarded second-difference identity and convex-then-concave tail profile."
+acknowledgements: "Built on Lean 4.36.0 and Mathlib4 v4.36.0; builds on combinatorial contracts (Dütting et al.), adaptive AI delegation (Saig et al.), and multitask bundling (Saig, Talgam-Cohen, and Tolkowsky)."

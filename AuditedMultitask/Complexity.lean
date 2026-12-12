@@ -1,5 +1,7 @@
-import AuditedMultitask.Statement
-import AuditedMultitask.Core
+module
+
+public import AuditedMultitask.Statement
+public import AuditedMultitask.Core
 
 /-!
 # Audited Multitask Contracts under Verification Bottlenecks (AMC-VB)
@@ -17,6 +19,8 @@ Proves `MainTheorem4Spec`:
 - `(4b)` Exact `HasPartition a H ↔ ∃ T, Valid ∧ NonnegPay ∧ ImplementsFullEffort ∧ E_K[t] ≤ 16 H^2 / (8 H^2 - 1)`
   NP-hardness equivalence for all `H ≥ 2`, `a i ≥ 1`, `∑ a i = 2 H`.
 -/
+
+@[expose] public section
 
 namespace AuditedMultitask
 
@@ -1168,3 +1172,5 @@ theorem partition_iff_minPay_4b {n : ℕ} (a : Fin n → ℕ) (H : ℕ)
     nlinarith
 
 end AuditedMultitask
+
+end

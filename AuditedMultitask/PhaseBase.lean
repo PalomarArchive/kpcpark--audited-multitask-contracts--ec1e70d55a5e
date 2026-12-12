@@ -1,9 +1,11 @@
-import AuditedMultitask.Statement
-import Mathlib.Data.Nat.Choose.Sum
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Positivity
-import Mathlib.Tactic.Ring
+module
+
+public import AuditedMultitask.Statement
+public import Mathlib.Data.Nat.Choose.Sum
+public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Linarith
+public import Mathlib.Tactic.Positivity
+public import Mathlib.Tactic.Ring
 
 /-!
 # Audited Multitask Contracts under Verification Bottlenecks (AMC-VB)
@@ -22,6 +24,8 @@ and Mathlib. Proves the core high-reliability anti-bundling potential inequality
   induction establishing `phasePotential k s q ≤ phasePotential k s p` for all `k ≥ 2`,
   `0 ≤ s ≤ k`, `0 < q < p < 1`, `1 ≤ p + q`.
 -/
+
+@[expose] public section
 
 namespace AuditedMultitask
 
@@ -833,3 +837,5 @@ theorem phasePotential_mono_highRel {k : ℕ} (hk : 2 ≤ k) :
             linarith
 
 end AuditedMultitask
+
+end

@@ -1,6 +1,8 @@
-import AuditedMultitask.Statement
-import AuditedMultitask.Core
-import AuditedMultitask.TP2
+module
+
+public import AuditedMultitask.Statement
+public import AuditedMultitask.Core
+public import AuditedMultitask.TP2
 
 /-!
 # Audited Multitask Contracts under Verification Bottlenecks (AMC-VB)
@@ -15,6 +17,8 @@ Proves `MainTheorem3Spec (3b)`:
   randomized threshold contract `(s, α)` has convex-then-concave expected payment in `l`.
 - Discrete unimodal endpoint lemma and exact 2-constraint IC reduction for all `1 ≤ k ≤ m`.
 -/
+
+@[expose] public section
 
 namespace AuditedMultitask
 
@@ -698,3 +702,5 @@ theorem two_constraint_reduction_3b {m k s : ℕ} {P : IdenticalParams} {B α : 
     linarith
 
 end AuditedMultitask
+
+end

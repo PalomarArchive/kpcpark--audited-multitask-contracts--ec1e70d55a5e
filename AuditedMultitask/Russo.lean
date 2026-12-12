@@ -1,8 +1,10 @@
-import AuditedMultitask.Statement
-import AuditedMultitask.Core
-import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-import Mathlib.Data.Nat.Choose.Sum
+module
+
+public import AuditedMultitask.Statement
+public import AuditedMultitask.Core
+public import Mathlib.Analysis.Calculus.MeanValue
+public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+public import Mathlib.Data.Nat.Choose.Sum
 
 /-!
 # Audited Multitask Contracts under Verification Bottlenecks (AMC-VB)
@@ -17,6 +19,8 @@ Proves `MainTheorem2Spec (2b)`:
   `B ≥ max(mc / (k (p - q) b*(k - 1, p)), mc / TV(Bin(k, p), Bin(k, q)))` without assuming
   monotonicity of `t`, and exact-`k` AoN exponential budget barrier `B ≥ mc / (p^k - q^k)`.
 -/
+
+@[expose] public section
 
 namespace AuditedMultitask
 
@@ -1314,3 +1318,5 @@ theorem exactK_aon_minBudget_barrier {m k : ℕ} {P : IdenticalParams} {B : ℝ}
   exact (div_le_iff₀ hpkq_pos).mpr (le_trans hic0 hub)
 
 end AuditedMultitask
+
+end

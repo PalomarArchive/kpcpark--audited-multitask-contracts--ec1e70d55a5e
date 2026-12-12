@@ -1,5 +1,7 @@
-import AuditedMultitask.Statement
-import AuditedMultitask.Core
+module
+
+public import AuditedMultitask.Statement
+public import AuditedMultitask.Core
 
 /-!
 # Audited Multitask Contracts under Verification Bottlenecks (AMC-VB)
@@ -15,6 +17,8 @@ Proves `MainTheorem1Spec (1c)` adaptivity separation and `NonVacuitySpec (NV1)`:
 - Concrete rational specialization at `δ = 1/100`: `B_ad ≤ 75/74`, `B_na ≥ 150/101`
   (exact ratio `≥ 148/101 > 1.465`).
 -/
+
+@[expose] public section
 
 namespace AuditedMultitask
 
@@ -443,3 +447,5 @@ theorem nonVacuity_NV1 :
   rwa [hBna] at h
 
 end AuditedMultitask
+
+end

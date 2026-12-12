@@ -1,0 +1,24 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "AuditedMultitask.mainTheorem1a",
+    "AuditedMultitask.mainTheorem1c_adaptivity_gap",
+    "AuditedMultitask.uncertainty_principle",
+    "AuditedMultitask.finite_budget_equilibrium_attainment",
+    "AuditedMultitask.adaptive_k1_optimal_of_bellman",
+    "AuditedMultitask.regime2_nonAdapt_lower",
+    "AuditedMultitask.regime2_adaptive_strict_witness",
+    "AuditedMultitask.regime3_nonAdapt_strict_witness",
+    "AuditedMultitask.hyperBinomPMF_tp2",
+    "AuditedMultitask.threshold_optimality_3a",
+    "AuditedMultitask.two_constraint_reduction_3b"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

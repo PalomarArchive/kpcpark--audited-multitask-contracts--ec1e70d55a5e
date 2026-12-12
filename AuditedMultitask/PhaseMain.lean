@@ -1,7 +1,9 @@
-import AuditedMultitask.Statement
-import AuditedMultitask.Core
-import AuditedMultitask.PoSep
-import AuditedMultitask.PhaseBase
+module
+
+public import AuditedMultitask.Statement
+public import AuditedMultitask.Core
+public import AuditedMultitask.PoSep
+public import AuditedMultitask.PhaseBase
 
 /-!
 # Audited Multitask Contracts under Verification Bottlenecks (AMC-VB)
@@ -21,6 +23,8 @@ Proves `MainTheorem2Spec (2c)` and `NonVacuitySpec (NV2)`:
   2-of-3 (`v = 4/3`, cost `≤ 80/11 < 22/3`) and depth-3 adaptive tree `T*` (`v = 12/5`,
   cost `≤ 696/85 < 42/5`), discharging both `MainTheorem2Spec (2c)` and `NonVacuitySpec (NV2)`.
 -/
+
+@[expose] public section
 
 namespace AuditedMultitask
 
@@ -1519,3 +1523,5 @@ theorem nonVacuity_NV2 :
    lowRel_adaptive_witness lowRelParams_valid.2⟩
 
 end AuditedMultitask
+
+end

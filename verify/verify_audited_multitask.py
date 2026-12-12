@@ -31,16 +31,16 @@ EXPECTED_MATHLIB_REV: str = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
 EXPECTED_TOOLCHAIN: str = "leanprover/lean4:v4.36.0"
 EXPECTED_PACKAGE_NAME: str = "audited_multitask_contracts"
 EXPECTED_BARREL_REL: str = "AuditedMultitask.lean"
-EXPECTED_BARREL_LINES: int = 22
-EXPECTED_BARREL_BYTES: int = 786
+EXPECTED_BARREL_LINES: int = 24
+EXPECTED_BARREL_BYTES: int = 878
 EXPECTED_BARREL_SHA256: str = (
-    "4327908d3437fd934fa65d1383b6e4cd03e055b3385c54a152a01cc1ece7d63a"
+    "b1ac5d8548923ad217ac634fd2086d7108788b59568b2f6de6e803e9f576781b"
 )
 EXPECTED_STATEMENT_SHA256: str = (
-    "b716ea4c3a8db88251d0e6e064f5c695794fa74c04a581818945117d093dfb80"
+    "4aa013c7a479852713bb4b2d032a3fe495aa0e0367b4c19448ac0aa0247bc7de"
 )
 EXPECTED_MASTER_SHA256: str = (
-    "42788e58b676167e1d2c8af15000d011cc2250e2457b016dfba317503af1dc2b"
+    "46fde7883a9c7e1a8bdeb192a3a2be3e37d5f34631301eac189d9b1a3898a5b1"
 )
 
 MASTER_THEOREMS: tuple[str, ...] = (
@@ -105,50 +105,50 @@ class ModuleSpec:
 
 MODULE_MANIFEST: tuple[ModuleSpec, ...] = (
     ModuleSpec(
-        "Statement.lean", 789, 45_577, 0, 0, 131, 27, 203,
+        "Statement.lean", 795, 45_679, 0, 0, 131, 27, 203,
         EXPECTED_STATEMENT_SHA256, 9, (),
         ("MultitaskInstance", "AuditTree", "NonAdaptiveContract", "SeparableAuditContract",
          "FoundationSpec", "MainTheorem1Spec", "MainTheorem2Spec", "MainTheorem3Spec",
          "MainTheorem4Spec", "NonVacuitySpec", "AuditedMultitaskMasterSpec"),
     ),
     ModuleSpec(
-        "Core.lean", 1_588, 80_326, 43, 53, 80, 106, 256,
-        "0e264df4a83b8e55617afb1c43b24538da2f9187af477cdb5298a905d3d5bc37", 7,
+        "Core.lean", 1_594, 80_421, 43, 53, 80, 106, 256,
+        "0cfce690f591cdc1411b88592af3791114c55c0fbafa510496af0baeeb16a142", 7,
         ("AuditedMultitask.Statement",),
         ("mainTheorem1a", "single_shirk_telescope", "uncertainty_principle",
          "spotAudit_tightness", "finite_budget_equilibrium_attainment"),
     ),
     ModuleSpec(
-        "PoSep.lean", 1_351, 69_419, 34, 34, 35, 119, 174,
-        "2605675462b306d6d529ce7cd02fde898fb2cfa3aae7871f0180e0f721908982", 0,
+        "PoSep.lean", 1_357, 69_472, 34, 34, 35, 119, 174,
+        "b98338d140493e82ecf877f9c5a7f2a23b61786e28a2cfed6fc58a8f4cb0d5b6", 0,
         ("AuditedMultitask.Statement", "AuditedMultitask.Core"),
         ("foundation_F3_recovery", "posep_minPay_upper", "posep_minBudget_upper",
          "posep_minPay_tight", "posep_minBudget_tight", "failFast_aon_savings",
          "mitten_adjacent_swap"),
     ),
     ModuleSpec(
-        "AdaptGap.lean", 445, 22_969, 12, 12, 14, 31, 47,
-        "dcadf75d7d4c0c1280a2c5592c9a435d92bcd721cbb529f8c5f923e78007fb65", 0,
+        "AdaptGap.lean", 451, 23_022, 12, 12, 14, 31, 47,
+        "a2b160aad29f011ddd6a6de0e7a92306a863b8aa3414fa44bf6c87e0213d7088", 0,
         ("AuditedMultitask.Statement", "AuditedMultitask.Core"),
         ("adaptGap_tree_upper", "adaptGap_nonAdapt_lower",
          "mainTheorem1c_adaptivity_gap", "nonVacuity_NV1"),
     ),
     ModuleSpec(
-        "Russo.lean", 1_316, 71_983, 33, 33, 34, 63, 107,
-        "03e52542289281f36d3f80ee4a7b972ed53054c8cde0fb8996db9361d522b6ca", 3,
+        "Russo.lean", 1_322, 72_057, 33, 33, 34, 63, 107,
+        "1263c11e939f6cf95cb6f8b1b951d54cf50c837db08aa6c68f765094baf92b0d", 3,
         ("AuditedMultitask.Statement", "AuditedMultitask.Core"),
         ("binomPeak_le_two_div_sqrt", "binomPMF_unimodal",
          "russo_abel_minBudget_barrier", "exactK_aon_minBudget_barrier"),
     ),
     ModuleSpec(
-        "PhaseBase.lean", 835, 44_630, 21, 21, 23, 106, 132,
-        "5dce041f75903edb05af1e5a87b0b4f00a8a203b829f6af88b398239dbead59c", 5,
+        "PhaseBase.lean", 841, 44_711, 21, 21, 23, 106, 132,
+        "c50bdc3e2e1b882adb55a4fe051f02d37ffe3124fa7e8fcda29b23b156bbd8ba", 5,
         ("AuditedMultitask.Statement",),
         ("phasePotential", "one_add_p_mul_binomPMF_le", "phasePotential_mono_highRel"),
     ),
     ModuleSpec(
-        "PhaseMain.lean", 1_521, 82_307, 23, 23, 28, 117, 159,
-        "2a552e01f4c0b3eb44be03aadcb80d71b90ca25cf1a9551f03b14a29e21576ab", 0,
+        "PhaseMain.lean", 1_527, 82_374, 23, 23, 28, 117, 159,
+        "1022afb62cd8a07d02ec3cef779114d85762010f5af04d47420b16885fcadd60", 0,
         ("AuditedMultitask.Statement", "AuditedMultitask.Core",
          "AuditedMultitask.PoSep", "AuditedMultitask.PhaseBase"),
         ("adaptive_k1_optimal_of_bellman", "regime2_nonAdapt_lower",
@@ -156,29 +156,29 @@ MODULE_MANIFEST: tuple[ModuleSpec, ...] = (
          "aon_bounded_batch_size", "mainTheorem2c", "nonVacuity_NV2"),
     ),
     ModuleSpec(
-        "TP2.lean", 1_886, 98_056, 37, 37, 41, 150, 195,
-        "442dfba5a204f4161b63e9370102259bd6b904fd598b5696eaf93e4743fa5fbf", 2,
+        "TP2.lean", 1_892, 98_123, 37, 37, 41, 150, 195,
+        "71277f1730467e25dd9ccdac2a258077ea78df13df922ed97c8b91a36cba3065", 2,
         ("AuditedMultitask.Statement", "AuditedMultitask.Core"),
         ("cauchy_binet_tp2", "isPF2_binomPMF", "hyperBinomPMF_tp2",
          "threshold_optimality_3a"),
     ),
     ModuleSpec(
-        "TwoConstraint.lean", 700, 35_443, 12, 12, 13, 107, 120,
-        "10f6d60c34bd3ed0a2b4d904e9fd233e61d1140ed884160dbb58ee4738a6c8c2", 0,
+        "TwoConstraint.lean", 706, 35_503, 12, 12, 13, 107, 120,
+        "7dca5fbc31a567693980f5147d998e5b721420bed4b716d5cc6d07bfa3311b47", 0,
         ("AuditedMultitask.Statement", "AuditedMultitask.Core", "AuditedMultitask.TP2"),
         ("hyperBinomTail_second_diff_k1", "hyperBinomTail_second_diff",
          "threshold_convex_then_concave", "two_constraint_reduction_3b"),
     ),
     ModuleSpec(
-        "Complexity.lean", 1_170, 62_710, 17, 17, 19, 106, 127,
-        "98775f9d16f3b41520abfe408a85717c274cf7ab06d43983e0a18b4c10d6e1ce", 0,
+        "Complexity.lean", 1_176, 62_763, 17, 17, 19, 106, 127,
+        "eb7a7b6d66fe2f516a48d3173ede5c13d275b993c504539cf550dcd6a6847a51", 0,
         ("AuditedMultitask.Statement", "AuditedMultitask.Core"),
         ("icSlack_submodular", "stCutCap_eq_icSlack", "minPayLP_k1_closed_form",
          "nonPrefix_witness_4a", "partition_iff_minPay_4b"),
     ),
     ModuleSpec(
-        "NonVacuity.lean", 281, 14_103, 18, 18, 22, 17, 43,
-        "3cab6ff703bfb43c06ecaee2e1bb9b508099c923996438dda109c4eec884ce9a", 0,
+        "NonVacuity.lean", 287, 14_205, 18, 18, 22, 17, 43,
+        "0c6829eb23fa5f00b57a0c6edfc0b172820bdcb382dd4a38e3ef40497e809e22", 0,
         ("AuditedMultitask.Statement", "AuditedMultitask.Core", "AuditedMultitask.PoSep",
          "AuditedMultitask.AdaptGap", "AuditedMultitask.Russo", "AuditedMultitask.PhaseMain",
          "AuditedMultitask.TP2", "AuditedMultitask.TwoConstraint", "AuditedMultitask.Complexity"),
@@ -186,7 +186,7 @@ MODULE_MANIFEST: tuple[ModuleSpec, ...] = (
          "nv5_witness", "nonVacuitySpec_proved"),
     ),
     ModuleSpec(
-        "Master.lean", 135, 7_784, 7, 7, 7, 0, 7,
+        "Master.lean", 141, 7_900, 7, 7, 7, 0, 7,
         EXPECTED_MASTER_SHA256, 0,
         ("AuditedMultitask.Statement", "AuditedMultitask.Core", "AuditedMultitask.PoSep",
          "AuditedMultitask.AdaptGap", "AuditedMultitask.Russo", "AuditedMultitask.PhaseBase",
@@ -770,7 +770,11 @@ def audit_lean_manifest(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
         code = _strip_lean_comments_and_strings(text)
         sha16_map[spec.module] = sha[:16]
         src_thms = len(re.findall(r"^\s*(?:private\s+|protected\s+)?(?:theorem|lemma)\b", code, re.M))
-        imps = [ln.strip().split()[1] for ln in code.splitlines() if ln.strip().startswith("import ")]
+        imps = [
+            ln.strip().split()[-1]
+            for ln in code.splitlines()
+            if re.match(r"^(?:public\s+)?import\s+\S+", ln.strip())
+        ]
         m_imps = [x for x in imps if x.startswith("Mathlib.")]
         l_imps = tuple(x for x in imps if x.startswith("AuditedMultitask."))
         bad_kw = [kw for kw in FORBIDDEN_LEAN_KEYWORDS if re.search(rf"\b{kw}\b", code)]

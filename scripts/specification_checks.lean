@@ -1,4 +1,6 @@
-import AuditedMultitask
+module
+
+public import AuditedMultitask
 
 /-!
 # Standalone Specification Sanity & Edge-Case Checks (`scripts/specification_checks.lean`)
@@ -15,6 +17,8 @@ verifying:
    plus concrete witnesses from `NonVacuitySpec` (`NV1`–`NV5`).
 4. Canonical-anchor baseline reproductions (`FoundationSpec` `F1`–`F5`).
 -/
+
+public section
 
 namespace AuditedMultitask.SpecChecks
 
@@ -130,3 +134,5 @@ example : NonVacuitySpec := nonVacuitySpec
 end AuditedMultitask.SpecChecks
 
 #eval IO.println "SPECIFICATION_CHECKS_PASS"
+
+end
